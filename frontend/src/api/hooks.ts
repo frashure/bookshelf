@@ -44,6 +44,10 @@ export function useGenres() {
   return useQuery({ queryKey: ["genres"], queryFn: api.listGenres });
 }
 
+export function useReadingList() {
+  return useQuery({ queryKey: ["reading-list"], queryFn: api.getReadingList });
+}
+
 export function useCreateEdition() {
   const queryClient = useQueryClient();
   return useMutation({

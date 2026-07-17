@@ -5,8 +5,11 @@ import { AuthProvider, useAuth } from "./auth/AuthContext";
 import Layout from "./components/Layout";
 import AddBook from "./pages/AddBook";
 import BookDetail from "./pages/BookDetail";
+import GenreBooks from "./pages/GenreBooks";
+import Genres from "./pages/Genres";
 import Library from "./pages/Library";
 import Login from "./pages/Login";
+import ReadingList from "./pages/ReadingList";
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { status } = useAuth();
@@ -38,6 +41,9 @@ export default function App() {
                   <Route path="/" element={<Library />} />
                   <Route path="/add" element={<AddBook />} />
                   <Route path="/editions/:editionId" element={<BookDetail />} />
+                  <Route path="/genres" element={<Genres />} />
+                  <Route path="/genres/:genreName" element={<GenreBooks />} />
+                  <Route path="/reading" element={<ReadingList />} />
                 </Routes>
               </Layout>
             </RequireAuth>

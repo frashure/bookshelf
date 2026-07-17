@@ -4,6 +4,7 @@ import type {
   EditionUpdatePayload,
   Genre,
   LookupResult,
+  ReadingListItem,
   ReadingLog,
   ReadingLogInput,
   Work,
@@ -91,4 +92,6 @@ export const api = {
     request<void>(`/editions/${editionId}/reading-logs/${logId}`, { method: "DELETE" }),
 
   listGenres: () => request<Genre[]>("/genres"),
+
+  getReadingList: () => request<ReadingListItem[]>("/reading-list"),
 };

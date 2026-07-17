@@ -6,21 +6,38 @@ interface BookCardProps {
   work: Work;
 }
 
+const BADGE_LABEL: Record<string, string> = {
+  reading: "Reading",
+  finished: "Read",
+};
+
 export default function BookCard({ work }: BookCardProps) {
   const primary = work.editions[0];
+  const badgeLabel = work.reading_status ? BADGE_LABEL[work.reading_status] : undefined;
 
   return (
     <Link
       to={primary ? `/editions/${primary.id}` : "#"}
       className="group flex flex-col overflow-hidden rounded-lg border border-stone-800 bg-stone-900 transition hover:border-amber-600"
     >
-      <div className="aspect-[2/3] w-full bg-stone-800">
+      <div className="relative aspect-[2/3] w-full bg-stone-800">
         {primary?.cover_url ? (
           <img src={primary.cover_url} alt={work.title} className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full items-center justify-center px-2 text-center text-xs text-stone-500">
             {work.title}
           </div>
+        )}
+        {badgeLabel && (
+          <span
+            className={`absolute top-2 right-2 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+              work.reading_status === "reading"
+                ? "bg-amber-600 text-stone-950"
+                : "bg-emerald-600 text-stone-950"
+            }`}
+          >
+            {badgeLabel}
+          </span>
         )}
       </div>
       <div className="p-3">

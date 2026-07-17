@@ -1,5 +1,6 @@
 from pydantic import BaseModel, ConfigDict
 
+from app.models.reading_log import ReadingStatus
 from app.schemas.author import AuthorInput, AuthorRead
 from app.schemas.edition import EditionSummary
 from app.schemas.genre import GenreRead
@@ -16,6 +17,7 @@ class WorkRead(BaseModel):
     authors: list[AuthorRead] = []
     genres: list[GenreRead] = []
     editions: list[EditionSummary] = []
+    reading_status: ReadingStatus | None = None
 
 
 class WorkUpdate(BaseModel):

@@ -96,6 +96,13 @@ export interface Work {
   authors: Author[];
   genres: Genre[];
   editions: EditionSummary[];
+  reading_status?: ReadingStatus | null;
+}
+
+export interface ReadingListItem {
+  edition: EditionSummary;
+  work: WorkRef;
+  log: ReadingLog;
 }
 
 export interface WorkMatchCandidate {
