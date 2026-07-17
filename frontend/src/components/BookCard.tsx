@@ -1,19 +1,18 @@
 import { Link } from "react-router-dom";
 
 import type { Work } from "../api/types";
+import { READING_STATUS_LABEL } from "../lib/readingStatus";
 
 interface BookCardProps {
   work: Work;
 }
 
-const BADGE_LABEL: Record<string, string> = {
-  reading: "Reading",
-  finished: "Read",
-};
-
 export default function BookCard({ work }: BookCardProps) {
   const primary = work.editions[0];
-  const badgeLabel = work.reading_status ? BADGE_LABEL[work.reading_status] : undefined;
+  const badgeLabel =
+    work.reading_status === "reading" || work.reading_status === "finished"
+      ? READING_STATUS_LABEL[work.reading_status]
+      : undefined;
 
   return (
     <Link

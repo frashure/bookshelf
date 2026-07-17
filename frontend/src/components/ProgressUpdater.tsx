@@ -34,30 +34,34 @@ export default function ProgressUpdater({ editionId, pageCount, activeLog }: Pro
     );
   }
 
+  const commitPage = () => {
+    updateLog.mutate({ logId: activeLog.id, payload: { current_page: page } });
+  };
+
   return (
     <div className="space-y-3 rounded-lg border border-stone-800 bg-stone-900 p-4">
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium capitalize text-stone-200">
           {activeLog.status.replace("_", " ")}
         </span>
-        {activeLog.status === "reading" && (
-          <span className="text-xs text-stone-500">
-            {pageCount ? `${page} / ${pageCount} pages` : `page ${page}`}
-          </span>
-        )}
       </div>
 
-      {activeLog.status === "reading" && pageCount ? (
-        <input
-          type="range"
-          min={0}
-          max={pageCount}
-          value={page}
-          onChange={(e) => setPage(Number(e.target.value))}
-          onMouseUp={() => updateLog.mutate({ logId: activeLog.id, payload: { current_page: page } })}
-          onTouchEnd={() => updateLog.mutate({ logId: activeLog.id, payload: { current_page: page } })}
-          className="w-full accent-amber-500"
-        />
+      {activeLog.status === "reading" ? (
+        <div className="flex items-center gap-2">
+          <input
+            type="number"
+            min={0}
+            max={pageCount ?? undefined}
+            value={page}
+            onChange={(e) => setPage(Number(e.target.value))}
+            onBlur={commitPage}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+            }}
+            className="w-20 rounded-md border border-stone-700 bg-stone-950 px-2 py-1 text-sm outline-none focus:border-amber-500"
+          />
+          <span className="text-xs text-stone-500">{pageCount ? `/ ${pageCount} pages` : "pages read"}</span>
+        </div>
       ) : null}
 
       <div className="flex gap-2">

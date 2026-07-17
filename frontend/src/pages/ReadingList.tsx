@@ -2,11 +2,7 @@ import { Link } from "react-router-dom";
 
 import { useReadingList } from "../api/hooks";
 import type { ReadingListItem } from "../api/types";
-
-const STATUS_LABEL: Record<string, string> = {
-  reading: "Reading",
-  want_to_read: "Want to read",
-};
+import { READING_STATUS_LABEL } from "../lib/readingStatus";
 
 export default function ReadingList() {
   const { data: items, isLoading } = useReadingList();
@@ -59,7 +55,7 @@ function ReadingListRow({ item }: { item: ReadingListItem }) {
               : "bg-stone-700/50 text-stone-300"
           }`}
         >
-          {STATUS_LABEL[log.status] ?? log.status}
+          {READING_STATUS_LABEL[log.status]}
         </span>
       </Link>
     </li>

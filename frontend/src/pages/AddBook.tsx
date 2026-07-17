@@ -5,16 +5,10 @@ import { ApiError } from "../api/client";
 import { useCreateEdition, useLookup } from "../api/hooks";
 import type { AuthorInput, EditionFormat } from "../api/types";
 import BarcodeScanner from "../components/BarcodeScanner";
+import Field from "../components/Field";
 import GenreEditor from "../components/GenreEditor";
 import WorkMatchConfirm from "../components/WorkMatchConfirm";
-
-const FORMAT_OPTIONS: { value: EditionFormat; label: string }[] = [
-  { value: "hardcover", label: "Hardcover" },
-  { value: "paperback", label: "Paperback" },
-  { value: "mass_market_paperback", label: "Mass market paperback" },
-  { value: "board_book", label: "Board book" },
-  { value: "other", label: "Other" },
-];
+import { FORMAT_OPTIONS } from "../lib/formatOptions";
 
 type Tab = "scan" | "manual";
 
@@ -294,14 +288,5 @@ function TabButton({
     >
       {children}
     </button>
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block space-y-1">
-      <span className="text-xs font-medium uppercase tracking-wide text-stone-500">{label}</span>
-      {children}
-    </label>
   );
 }
