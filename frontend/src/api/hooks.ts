@@ -75,6 +75,16 @@ export function useUpdateEdition(id: number) {
   });
 }
 
+export function useDeleteEdition() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.deleteEdition(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["works"] });
+    },
+  });
+}
+
 export function useReadingLogs(editionId: number) {
   return useQuery({
     queryKey: ["editions", editionId, "reading-logs"],

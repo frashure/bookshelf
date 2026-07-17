@@ -90,7 +90,17 @@ async def delete_edition(edition_id: int, db: AsyncSession = Depends(get_db)) ->
     edition = await db.get(Edition, edition_id)
     if edition is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Edition not found")
+    work_id = edition.work_id
     await db.delete(edition)
+    await db.flush()
+
+    remaining_stmt = select(Edition.id).where(Edition.work_id == work_id)
+    remaining = (await db.execute(remaining_stmt)).first()
+    if remaining is None:
+        work = await db.get(Work, work_id)
+        if work is not None:
+            await db.delete(work)
+
     await db.commit()
 
 

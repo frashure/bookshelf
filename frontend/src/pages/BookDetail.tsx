@@ -1,6 +1,8 @@
-import { useParams } from "react-router-dom";
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 
-import { useEdition, useUpdateWork } from "../api/hooks";
+import { ApiError } from "../api/client";
+import { useDeleteEdition, useEdition, useUpdateWork } from "../api/hooks";
 import EditionPicker from "../components/EditionPicker";
 import ProgressUpdater from "../components/ProgressUpdater";
 import ReadingHistoryTimeline from "../components/ReadingHistoryTimeline";
@@ -9,8 +11,11 @@ import GenreEditor from "../components/GenreEditor";
 export default function BookDetail() {
   const params = useParams<{ editionId: string }>();
   const editionId = Number(params.editionId);
+  const navigate = useNavigate();
   const { data: edition, isLoading } = useEdition(editionId);
   const updateWork = useUpdateWork(edition?.work.id ?? -1);
+  const deleteEdition = useDeleteEdition();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   if (isLoading || !edition) {
     return <p className="text-sm text-stone-500">Loading…</p>;
@@ -96,6 +101,42 @@ export default function BookDetail() {
           Reading history
         </h2>
         <ReadingHistoryTimeline editionId={editionId} logs={historyLogs} />
+      </section>
+
+      <section className="border-t border-stone-800 pt-6">
+        {deleteEdition.isError && (
+          <p className="mb-2 text-sm text-red-400">
+            {deleteEdition.error instanceof ApiError ? deleteEdition.error.message : "Could not delete"}
+          </p>
+        )}
+        {confirmingDelete ? (
+          <div className="flex items-center gap-3 text-sm">
+            <span className="text-stone-400">Delete this book from your library?</span>
+            <button
+              type="button"
+              onClick={() => deleteEdition.mutate(editionId, { onSuccess: () => navigate("/") })}
+              disabled={deleteEdition.isPending}
+              className="rounded-md bg-red-700 px-3 py-1.5 font-medium text-stone-100 hover:bg-red-600 disabled:opacity-50"
+            >
+              {deleteEdition.isPending ? "Deleting…" : "Confirm delete"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmingDelete(false)}
+              className="rounded-md bg-stone-800 px-3 py-1.5 text-stone-300 hover:bg-stone-700"
+            >
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmingDelete(true)}
+            className="text-sm text-stone-500 hover:text-red-400"
+          >
+            Delete this book
+          </button>
+        )}
       </section>
     </div>
   );
