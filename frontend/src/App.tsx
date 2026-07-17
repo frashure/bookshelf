@@ -1,0 +1,49 @@
+import type { ReactNode } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+
+import { AuthProvider, useAuth } from "./auth/AuthContext";
+import Layout from "./components/Layout";
+import AddBook from "./pages/AddBook";
+import BookDetail from "./pages/BookDetail";
+import Library from "./pages/Library";
+import Login from "./pages/Login";
+
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { status } = useAuth();
+
+  if (status === "loading") {
+    return (
+      <div className="flex h-screen items-center justify-center bg-stone-950 text-stone-400">
+        Loading…
+      </div>
+    );
+  }
+  if (status === "unauthenticated") {
+    return <Navigate to="/login" replace />;
+  }
+  return <>{children}</>;
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route
+          path="/*"
+          element={
+            <RequireAuth>
+              <Layout>
+                <Routes>
+                  <Route path="/" element={<Library />} />
+                  <Route path="/add" element={<AddBook />} />
+                  <Route path="/editions/:editionId" element={<BookDetail />} />
+                </Routes>
+              </Layout>
+            </RequireAuth>
+          }
+        />
+      </Routes>
+    </AuthProvider>
+  );
+}

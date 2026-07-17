@@ -1,0 +1,16 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.security import require_session
+from app.db.session import get_db
+from app.models.genre import Genre
+from app.schemas.genre import GenreRead
+
+router = APIRouter(prefix="/api/genres", tags=["genres"], dependencies=[Depends(require_session)])
+
+
+@router.get("", response_model=list[GenreRead])
+async def list_genres(db: AsyncSession = Depends(get_db)) -> list[Genre]:
+    stmt = select(Genre).order_by(Genre.name)
+    return list((await db.execute(stmt)).scalars())
