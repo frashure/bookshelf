@@ -3,11 +3,12 @@ import { useNavigate } from "react-router-dom";
 
 import { ApiError } from "../api/client";
 import { useCreateEdition, useLookup } from "../api/hooks";
-import type { AuthorInput, EditionFormat } from "../api/types";
+import type { AuthorInput, BookCategory, EditionFormat } from "../api/types";
 import BarcodeScanner from "../components/BarcodeScanner";
 import Field from "../components/Field";
 import GenreEditor from "../components/GenreEditor";
 import WorkMatchConfirm from "../components/WorkMatchConfirm";
+import { CATEGORY_OPTIONS } from "../lib/categoryOptions";
 import { FORMAT_OPTIONS } from "../lib/formatOptions";
 
 type Tab = "scan" | "manual";
@@ -20,6 +21,7 @@ interface FormState {
   publishedDate: string;
   pageCount: string;
   format: EditionFormat;
+  category: BookCategory | null;
   coverUrl: string;
   language: string;
   authors: AuthorInput[];
@@ -47,6 +49,7 @@ export default function AddBook() {
         publishedDate: lookup.data.published_date ?? "",
         pageCount: lookup.data.page_count?.toString() ?? "",
         format: lookup.data.format_guess,
+        category: lookup.data.category_guess ?? null,
         coverUrl: lookup.data.cover_url ?? "",
         language: lookup.data.language ?? "",
         authors: lookup.data.authors,
@@ -87,6 +90,7 @@ export default function AddBook() {
       subtitle: isLinking ? undefined : form.subtitle || undefined,
       description: isLinking ? undefined : form.description || undefined,
       authors: isLinking ? undefined : form.authors,
+      category: isLinking ? undefined : form.category ?? undefined,
       genre_names: form.genreNames,
     });
     navigate(`/editions/${edition.id}`);
@@ -225,6 +229,22 @@ export default function AddBook() {
                 className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
               >
                 {FORMAT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Category">
+              <select
+                value={form.category ?? ""}
+                onChange={(e) =>
+                  setForm({ ...form, category: (e.target.value || null) as BookCategory | null })
+                }
+                disabled={linkDecision === "link"}
+                className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm disabled:opacity-50"
+              >
+                {CATEGORY_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>

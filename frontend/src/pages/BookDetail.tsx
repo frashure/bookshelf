@@ -3,19 +3,26 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { ApiError } from "../api/client";
 import { useDeleteEdition, useEdition, useUpdateEdition, useUpdateWork } from "../api/hooks";
-import type { AuthorInput, EditionFormat } from "../api/types";
+import type { AuthorInput, BookCategory, EditionFormat } from "../api/types";
 import EditionPicker from "../components/EditionPicker";
 import Field from "../components/Field";
 import GenreEditor from "../components/GenreEditor";
 import ProgressUpdater from "../components/ProgressUpdater";
 import ReadingHistoryTimeline from "../components/ReadingHistoryTimeline";
+import { CATEGORY_OPTIONS } from "../lib/categoryOptions";
 import { FORMAT_OPTIONS } from "../lib/formatOptions";
+
+const CATEGORY_LABEL: Record<BookCategory, string> = {
+  fiction: "Fiction",
+  nonfiction: "Non-fiction",
+};
 
 interface EditFormState {
   title: string;
   subtitle: string;
   description: string;
   authors: AuthorInput[];
+  category: BookCategory | null;
   publisher: string;
   publishedDate: string;
   pageCount: string;
@@ -51,6 +58,7 @@ export default function BookDetail() {
       subtitle: edition!.work.subtitle ?? "",
       description: edition!.work.description ?? "",
       authors: edition!.work.authors.map((a) => ({ name: a.name, bio: a.bio, birth_date: a.birth_date })),
+      category: edition!.work.category ?? null,
       publisher: edition!.publisher ?? "",
       publishedDate: edition!.published_date ?? "",
       pageCount: edition!.page_count?.toString() ?? "",
@@ -68,6 +76,7 @@ export default function BookDetail() {
         subtitle: editForm.subtitle || undefined,
         description: editForm.description || undefined,
         authors: editForm.authors,
+        category: editForm.category ?? undefined,
       }),
       updateEdition.mutateAsync({
         publisher: editForm.publisher || undefined,
@@ -125,6 +134,21 @@ export default function BookDetail() {
                   }
                   className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
                 />
+              </Field>
+              <Field label="Category">
+                <select
+                  value={editForm.category ?? ""}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, category: (e.target.value || null) as BookCategory | null })
+                  }
+                  className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
+                >
+                  {CATEGORY_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
               </Field>
               <Field label="Description">
                 <textarea
@@ -232,6 +256,10 @@ export default function BookDetail() {
               </div>
 
               <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm text-stone-400 sm:grid-cols-3">
+                <DetailRow
+                  label="Category"
+                  value={edition.work.category ? CATEGORY_LABEL[edition.work.category] : "—"}
+                />
                 <DetailRow label="Format" value={edition.format.replace(/_/g, " ")} />
                 <DetailRow label="Publisher" value={edition.publisher ?? "—"} />
                 <DetailRow label="Published" value={edition.published_date ?? "—"} />

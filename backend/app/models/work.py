@@ -1,8 +1,15 @@
-from sqlalchemy import Column, ForeignKey, String, Table, Text
+import enum
+
+from sqlalchemy import Column, Enum, ForeignKey, String, Table, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.db.mixins import TimestampMixin
+
+
+class BookCategory(str, enum.Enum):
+    FICTION = "fiction"
+    NONFICTION = "nonfiction"
 
 work_authors = Table(
     "work_authors",
@@ -29,6 +36,10 @@ class Work(Base, TimestampMixin):
     # Open Library "work" key (e.g. "/works/OL45804W"), used to recognize that two
     # different ISBNs are editions of the same underlying book.
     open_library_work_id: Mapped[str | None] = mapped_column(String(50), unique=True, index=True)
+    # Best-effort classification from source metadata; null means unclassified, not an error.
+    category: Mapped[BookCategory | None] = mapped_column(
+        Enum(BookCategory, name="book_category", native_enum=False), nullable=True
+    )
 
     editions: Mapped[list["Edition"]] = relationship(  # noqa: F821
         back_populates="work", cascade="all, delete-orphan"

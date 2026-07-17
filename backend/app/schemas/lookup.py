@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 
 from app.models.edition import EditionFormat, MetadataSource
+from app.models.work import BookCategory
 from app.schemas.author import AuthorInput
 
 
@@ -23,6 +24,7 @@ class LookupResult(BaseModel):
     language: str | None = None
     authors: list[AuthorInput] = []
     suggested_genres: list[str] = []
+    category_guess: BookCategory | None = None
     format_guess: EditionFormat = EditionFormat.OTHER
     metadata_source: MetadataSource
     open_library_work_id: str | None = None

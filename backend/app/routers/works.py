@@ -71,6 +71,8 @@ async def update_work(work_id: int, payload: WorkUpdate, db: AsyncSession = Depe
         work.genres = await resolve_genres(db, payload.genre_names)
     if payload.authors is not None:
         work.authors = await resolve_authors(db, payload.authors)
+    if payload.category is not None:
+        work.category = payload.category
     await db.commit()
     return await _get_work_or_404(db, work_id)
 

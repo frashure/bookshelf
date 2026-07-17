@@ -43,6 +43,7 @@ async def create_edition(payload: EditionCreate, db: AsyncSession = Depends(get_
             subtitle=payload.subtitle,
             description=payload.description,
             open_library_work_id=payload.open_library_work_id,
+            category=payload.category,
         )
         work.authors = await resolve_authors(db, payload.authors)
         work.genres = await resolve_genres(db, payload.genre_names)

@@ -3,9 +3,40 @@ from datetime import datetime, date
 import httpx
 
 from app.models.edition import EditionFormat, MetadataSource
+from app.models.work import BookCategory
 from app.schemas.author import AuthorInput
 from app.schemas.lookup import LookupResult
 from app.services import google_books, open_library
+
+_OL_NONFICTION_KEYWORDS = (
+    "biography",
+    "autobiography",
+    "history",
+    "science",
+    "self-help",
+    "business",
+    "economics",
+    "religion",
+    "philosophy",
+    "psychology",
+    "memoir",
+    "true crime",
+    "essays",
+    "textbook",
+    "reference",
+    "cookbook",
+    "travel",
+)
+
+
+def _mentions_nonfiction(lowered_text: str) -> bool:
+    return "nonfiction" in lowered_text or "non-fiction" in lowered_text or "non fiction" in lowered_text
+
+
+def _mentions_fiction(lowered_text: str) -> bool:
+    # "fiction" is a substring of "nonfiction" — e.g. Open Library subject tags like
+    # "nyt:combined-print-and-e-book-nonfiction=..." would otherwise false-positive as fiction.
+    return "fiction" in lowered_text and not _mentions_nonfiction(lowered_text)
 
 
 async def lookup_isbn(isbn: str) -> LookupResult | None:
@@ -40,6 +71,8 @@ def _normalize_google(volume: dict, isbn: str) -> LookupResult:
         if cover_url:
             cover_url = cover_url.replace("http://", "https://")
 
+    categories = info.get("categories", [])
+
     return LookupResult(
         isbn13=identifiers.get("ISBN_13") or (isbn if len(isbn) == 13 else None),
         isbn10=identifiers.get("ISBN_10") or (isbn if len(isbn) == 10 else None),
@@ -52,7 +85,8 @@ def _normalize_google(volume: dict, isbn: str) -> LookupResult:
         cover_url=cover_url,
         language=info.get("language"),
         authors=[AuthorInput(name=name) for name in info.get("authors", [])],
-        suggested_genres=info.get("categories", []),
+        suggested_genres=categories,
+        category_guess=_classify_from_google_categories(categories),
         format_guess=EditionFormat.OTHER,
         metadata_source=MetadataSource.GOOGLE,
         open_library_work_id=None,
@@ -65,13 +99,16 @@ async def _normalize_open_library(client: httpx.AsyncClient, edition_json: dict,
     work_json: dict | None = None
     description = None
     suggested_genres: list[str] = []
+    category_guess: BookCategory | None = None
     works = edition_json.get("works") or []
     if works:
         work_key = works[0].get("key")
         work_json = await open_library.fetch_work(client, work_key) if work_key else None
         if work_json:
             description = _extract_text(work_json.get("description"))
-            suggested_genres = (work_json.get("subjects") or [])[:5]
+            subjects = work_json.get("subjects") or []
+            suggested_genres = subjects[:5]
+            category_guess = _classify_from_open_library_subjects(subjects)
 
     # Editions imported from bulk sources (e.g. bwb/idb) often carry no "authors" of
     # their own; Open Library then only links authorship on the parent Work record.
@@ -115,11 +152,36 @@ async def _normalize_open_library(client: httpx.AsyncClient, edition_json: dict,
         language=language,
         authors=authors,
         suggested_genres=suggested_genres,
+        category_guess=category_guess,
         format_guess=_guess_format(edition_json.get("physical_format")),
         metadata_source=MetadataSource.OPEN_LIBRARY,
         open_library_work_id=work_key,
         raw_metadata=edition_json,
     )
+
+
+def _classify_from_google_categories(categories: list[str]) -> BookCategory | None:
+    if not categories:
+        return None
+    lowered = [c.lower() for c in categories]
+    if any(_mentions_fiction(c) for c in lowered):
+        return BookCategory.FICTION
+    # BISAC top-level codes are exhaustive, so categories that exist but say
+    # nothing about fiction are themselves a (weaker) non-fiction signal.
+    return BookCategory.NONFICTION
+
+
+def _classify_from_open_library_subjects(subjects: list[str]) -> BookCategory | None:
+    if not subjects:
+        return None
+    lowered = [s.lower() for s in subjects]
+    if any(_mentions_nonfiction(s) for s in lowered):
+        return BookCategory.NONFICTION
+    if any(_mentions_fiction(s) for s in lowered):
+        return BookCategory.FICTION
+    if any(keyword in s for s in lowered for keyword in _OL_NONFICTION_KEYWORDS):
+        return BookCategory.NONFICTION
+    return None
 
 
 def _guess_format(physical_format: str | None) -> EditionFormat:

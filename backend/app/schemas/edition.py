@@ -3,6 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.models.edition import EditionFormat, MetadataSource
+from app.models.work import BookCategory
 from app.schemas.author import AuthorInput, AuthorRead
 from app.schemas.genre import GenreRead
 from app.schemas.reading_log import ReadingLogRead
@@ -34,6 +35,7 @@ class WorkRef(BaseModel):
     description: str | None = None
     authors: list[AuthorRead] = []
     genres: list[GenreRead] = []
+    category: BookCategory | None = None
 
 
 class EditionRead(BaseModel):
@@ -85,6 +87,7 @@ class EditionCreate(BaseModel):
     description: str | None = None
     authors: list[AuthorInput] = []
     genre_names: list[str] = []
+    category: BookCategory | None = None
 
     @model_validator(mode="after")
     def _check_work_target(self) -> "EditionCreate":

@@ -9,6 +9,8 @@ export type MetadataSource = "google" | "open_library" | "manual";
 
 export type ReadingStatus = "want_to_read" | "reading" | "finished" | "dnf";
 
+export type BookCategory = "fiction" | "nonfiction";
+
 export interface Author {
   id: number;
   name: string;
@@ -67,6 +69,7 @@ export interface WorkRef {
   description?: string | null;
   authors: Author[];
   genres: Genre[];
+  category?: BookCategory | null;
 }
 
 export interface EditionDetail {
@@ -97,6 +100,7 @@ export interface Work {
   genres: Genre[];
   editions: EditionSummary[];
   reading_status?: ReadingStatus | null;
+  category?: BookCategory | null;
 }
 
 export interface ReadingListItem {
@@ -124,6 +128,7 @@ export interface LookupResult {
   language?: string | null;
   authors: AuthorInput[];
   suggested_genres: string[];
+  category_guess?: BookCategory | null;
   format_guess: EditionFormat;
   metadata_source: MetadataSource;
   open_library_work_id?: string | null;
@@ -149,6 +154,7 @@ export interface EditionCreatePayload {
   description?: string | null;
   authors?: AuthorInput[];
   genre_names?: string[];
+  category?: BookCategory | null;
 }
 
 export interface EditionUpdatePayload {
@@ -166,4 +172,5 @@ export interface WorkUpdatePayload {
   description?: string | null;
   authors?: AuthorInput[];
   genre_names?: string[];
+  category?: BookCategory | null;
 }
