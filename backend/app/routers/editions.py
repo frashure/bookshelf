@@ -5,7 +5,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.security import require_session
 from app.db.session import get_db
-from app.models.edition import Edition
+from app.models.edition import Edition, EditionStatus
 from app.models.work import Work
 from app.schemas.edition import EditionCreate, EditionRead, EditionUpdate
 from app.services.catalog import resolve_authors, resolve_genres
@@ -27,7 +27,8 @@ async def create_edition(payload: EditionCreate, db: AsyncSession = Depends(get_
         existing_stmt = select(Edition).where(Edition.isbn13 == payload.isbn13)
         existing = (await db.execute(existing_stmt)).scalar_one_or_none()
         if existing:
-            raise HTTPException(status.HTTP_409_CONFLICT, "This edition is already in your library")
+            where = "wishlist" if existing.status == EditionStatus.WISHLIST else "library"
+            raise HTTPException(status.HTTP_409_CONFLICT, f"This edition is already in your {where}")
 
     if payload.link_to_work_id is not None:
         work = await db.get(Work, payload.link_to_work_id, options=[selectinload(Work.genres)])
@@ -62,6 +63,7 @@ async def create_edition(payload: EditionCreate, db: AsyncSession = Depends(get_
         language=payload.language,
         metadata_source=payload.metadata_source,
         raw_metadata=payload.raw_metadata,
+        status=payload.status,
     )
     db.add(edition)
     await db.commit()
@@ -130,5 +132,6 @@ async def _get_edition_read(db: AsyncSession, edition_id: int) -> EditionRead:
         "updated_at": edition.updated_at,
         "reading_logs": edition.reading_logs,
         "sibling_editions": list(siblings),
+        "status": edition.status,
     }
     return EditionRead.model_validate(data)

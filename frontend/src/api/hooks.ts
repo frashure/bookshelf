@@ -48,12 +48,17 @@ export function useReadingList() {
   return useQuery({ queryKey: ["reading-list"], queryFn: api.getReadingList });
 }
 
+export function useWishlist() {
+  return useQuery({ queryKey: ["wishlist"], queryFn: api.getWishlist });
+}
+
 export function useCreateEdition() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: EditionCreatePayload) => api.createEdition(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["works"] });
+      queryClient.invalidateQueries({ queryKey: ["wishlist"] });
     },
   });
 }
@@ -75,6 +80,7 @@ export function useUpdateEdition(id: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["editions", id] });
       queryClient.invalidateQueries({ queryKey: ["works"] });
+      queryClient.invalidateQueries({ queryKey: ["wishlist"] });
     },
   });
 }
@@ -85,6 +91,7 @@ export function useDeleteEdition() {
     mutationFn: (id: number) => api.deleteEdition(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["works"] });
+      queryClient.invalidateQueries({ queryKey: ["wishlist"] });
     },
   });
 }

@@ -28,6 +28,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             </SidebarLink>
             <SidebarLink to="/genres">Browse by Genre</SidebarLink>
             <SidebarLink to="/reading">Current Reading</SidebarLink>
+            <SidebarLink to="/wishlist">Wishlist</SidebarLink>
           </nav>
         </div>
         <button
@@ -50,6 +51,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             </MobileNavLink>
             <MobileNavLink to="/genres">Genres</MobileNavLink>
             <MobileNavLink to="/reading">Reading</MobileNavLink>
+            <MobileNavLink to="/wishlist">Wishlist</MobileNavLink>
             <Link
               to="/add"
               className="shrink-0 rounded-md bg-amber-600 px-2 py-1 font-medium text-stone-950 hover:bg-amber-500"

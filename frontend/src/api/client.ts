@@ -7,6 +7,7 @@ import type {
   ReadingListItem,
   ReadingLog,
   ReadingLogInput,
+  WishlistItem,
   Work,
   WorkUpdatePayload,
 } from "./types";
@@ -94,4 +95,6 @@ export const api = {
   listGenres: () => request<Genre[]>("/genres"),
 
   getReadingList: () => request<ReadingListItem[]>("/reading-list"),
+
+  getWishlist: () => request<WishlistItem[]>("/wishlist"),
 };

@@ -10,6 +10,7 @@ import Genres from "./pages/Genres";
 import Library from "./pages/Library";
 import Login from "./pages/Login";
 import ReadingList from "./pages/ReadingList";
+import Wishlist from "./pages/Wishlist";
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { status } = useAuth();
@@ -44,6 +45,7 @@ export default function App() {
                   <Route path="/genres" element={<Genres />} />
                   <Route path="/genres/:genreName" element={<GenreBooks />} />
                   <Route path="/reading" element={<ReadingList />} />
+                  <Route path="/wishlist" element={<Wishlist />} />
                 </Routes>
               </Layout>
             </RequireAuth>

@@ -11,6 +11,8 @@ export type ReadingStatus = "want_to_read" | "reading" | "finished" | "dnf";
 
 export type BookCategory = "fiction" | "nonfiction";
 
+export type EditionStatus = "owned" | "wishlist";
+
 export interface Author {
   id: number;
   name: string;
@@ -60,6 +62,7 @@ export interface EditionSummary {
   format: EditionFormat;
   cover_url?: string | null;
   page_count?: number | null;
+  status: EditionStatus;
 }
 
 export interface WorkRef {
@@ -88,6 +91,7 @@ export interface EditionDetail {
   updated_at: string;
   reading_logs: ReadingLog[];
   sibling_editions: EditionSummary[];
+  status: EditionStatus;
 }
 
 export interface Work {
@@ -107,6 +111,11 @@ export interface ReadingListItem {
   edition: EditionSummary;
   work: WorkRef;
   log: ReadingLog;
+}
+
+export interface WishlistItem {
+  edition: EditionSummary;
+  work: WorkRef;
 }
 
 export interface WorkMatchCandidate {
@@ -155,6 +164,7 @@ export interface EditionCreatePayload {
   authors?: AuthorInput[];
   genre_names?: string[];
   category?: BookCategory | null;
+  status?: EditionStatus;
 }
 
 export interface EditionUpdatePayload {
@@ -164,6 +174,7 @@ export interface EditionUpdatePayload {
   format?: EditionFormat;
   cover_url?: string | null;
   language?: string | null;
+  status?: EditionStatus;
 }
 
 export interface WorkUpdatePayload {

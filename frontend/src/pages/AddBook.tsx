@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import { ApiError } from "../api/client";
 import { useCreateEdition, useLookup } from "../api/hooks";
-import type { AuthorInput, BookCategory, EditionFormat } from "../api/types";
+import type { AuthorInput, BookCategory, EditionFormat, EditionStatus } from "../api/types";
 import BarcodeScanner from "../components/BarcodeScanner";
 import Field from "../components/Field";
 import GenreEditor from "../components/GenreEditor";
@@ -70,7 +70,7 @@ export default function AddBook() {
     setManualIsbn("");
   }
 
-  async function handleSave() {
+  async function handleSave(status: EditionStatus) {
     if (!form || !lookup.data) return;
     const isLinking = linkDecision === "link";
     const edition = await createEdition.mutateAsync({
@@ -92,6 +92,7 @@ export default function AddBook() {
       authors: isLinking ? undefined : form.authors,
       category: isLinking ? undefined : form.category ?? undefined,
       genre_names: form.genreNames,
+      status,
     });
     navigate(`/editions/${edition.id}`);
   }
@@ -269,11 +270,19 @@ export default function AddBook() {
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={handleSave}
+              onClick={() => handleSave("owned")}
               disabled={createEdition.isPending || awaitingLinkDecision}
               className="rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-500 disabled:opacity-50"
             >
               {createEdition.isPending ? "Saving…" : "Save to library"}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSave("wishlist")}
+              disabled={createEdition.isPending || awaitingLinkDecision}
+              className="rounded-md bg-stone-700 px-4 py-2 text-sm font-medium text-stone-100 hover:bg-stone-600 disabled:opacity-50"
+            >
+              Add to wishlist
             </button>
             <button
               type="button"

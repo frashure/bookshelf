@@ -5,7 +5,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.security import require_session
 from app.db.session import get_db
-from app.models.edition import Edition
+from app.models.edition import Edition, EditionStatus
 from app.models.reading_log import ReadingLog, ReadingStatus
 from app.models.work import Work
 from app.schemas.reading_list import ReadingListItem
@@ -21,7 +21,8 @@ _SORT_ORDER = {ReadingStatus.READING: 0, ReadingStatus.WANT_TO_READ: 1}
 async def get_reading_list(db: AsyncSession = Depends(get_db)) -> list[ReadingListItem]:
     stmt = (
         select(ReadingLog)
-        .where(ReadingLog.status.in_(_ACTIVE_STATUSES))
+        .join(ReadingLog.edition)
+        .where(ReadingLog.status.in_(_ACTIVE_STATUSES), Edition.status == EditionStatus.OWNED)
         .options(
             selectinload(ReadingLog.edition).selectinload(Edition.work).selectinload(Work.authors),
             selectinload(ReadingLog.edition).selectinload(Edition.work).selectinload(Work.genres),

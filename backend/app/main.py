@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
-from app.routers import auth, editions, genres, lookup, reading, reading_list, works
+from app.routers import auth, editions, genres, lookup, reading, reading_list, wishlist, works
 
 app = FastAPI(title="Bookshelf")
 
@@ -21,6 +21,7 @@ app.include_router(works.router)
 app.include_router(editions.router)
 app.include_router(reading.router)
 app.include_router(reading_list.router)
+app.include_router(wishlist.router)
 app.include_router(genres.router)
 
 
