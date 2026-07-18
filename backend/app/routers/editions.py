@@ -77,17 +77,22 @@ async def create_edition(
             await db.delete(wishlist_item)
 
     await db.commit()
-    return await _get_edition_read(db, edition.id)
+    return await _get_edition_read(db, edition.id, current_user.id)
 
 
 @router.get("/{edition_id}", response_model=EditionRead)
-async def get_edition(edition_id: int, db: AsyncSession = Depends(get_db)) -> EditionRead:
-    return await _get_edition_read(db, edition_id)
+async def get_edition(
+    edition_id: int, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> EditionRead:
+    return await _get_edition_read(db, edition_id, current_user.id)
 
 
 @router.patch("/{edition_id}", response_model=EditionRead)
 async def update_edition(
-    edition_id: int, payload: EditionUpdate, db: AsyncSession = Depends(get_db)
+    edition_id: int,
+    payload: EditionUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> EditionRead:
     edition = await db.get(Edition, edition_id)
     if edition is None:
@@ -95,7 +100,7 @@ async def update_edition(
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(edition, field, value)
     await db.commit()
-    return await _get_edition_read(db, edition_id)
+    return await _get_edition_read(db, edition_id, current_user.id)
 
 
 @router.delete("/{edition_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -117,7 +122,7 @@ async def delete_edition(edition_id: int, db: AsyncSession = Depends(get_db)) ->
     await db.commit()
 
 
-async def _get_edition_read(db: AsyncSession, edition_id: int) -> EditionRead:
+async def _get_edition_read(db: AsyncSession, edition_id: int, current_user_id: int) -> EditionRead:
     stmt = _edition_query().where(Edition.id == edition_id)
     edition = (await db.execute(stmt)).scalar_one_or_none()
     if edition is None:
@@ -125,6 +130,10 @@ async def _get_edition_read(db: AsyncSession, edition_id: int) -> EditionRead:
 
     siblings_stmt = select(Edition).where(Edition.work_id == edition.work_id, Edition.id != edition.id)
     siblings = (await db.execute(siblings_stmt)).scalars().all()
+
+    # Reading logs are per-user — other users' logs are also loaded on this shared
+    # edition (via the selectinload above), but must never leak into this response.
+    own_logs = [log for log in edition.reading_logs if log.user_id == current_user_id]
 
     data = {
         "id": edition.id,
@@ -140,7 +149,7 @@ async def _get_edition_read(db: AsyncSession, edition_id: int) -> EditionRead:
         "metadata_source": edition.metadata_source,
         "created_at": edition.created_at,
         "updated_at": edition.updated_at,
-        "reading_logs": edition.reading_logs,
+        "reading_logs": own_logs,
         "sibling_editions": list(siblings),
     }
     return EditionRead.model_validate(data)
