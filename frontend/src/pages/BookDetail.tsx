@@ -297,38 +297,22 @@ export default function BookDetail() {
         </div>
       </div>
 
-      {edition.status === "wishlist" ? (
-        <section>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-400">Wishlist</h2>
-          <button
-            type="button"
-            onClick={() => updateEdition.mutate({ status: "owned" })}
-            disabled={updateEdition.isPending}
-            className="rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-500 disabled:opacity-50"
-          >
-            {updateEdition.isPending ? "Adding…" : "Add to your library"}
-          </button>
-        </section>
-      ) : (
-        <>
-          <section>
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-400">Progress</h2>
-            <ProgressUpdater editionId={editionId} pageCount={edition.page_count} activeLog={activeLog} />
-          </section>
+      <section>
+        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-400">Progress</h2>
+        <ProgressUpdater editionId={editionId} pageCount={edition.page_count} activeLog={activeLog} />
+      </section>
 
-          <section>
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-400">
-              Reading history
-            </h2>
-            <ReadingHistoryTimeline editionId={editionId} logs={historyLogs} />
-          </section>
-        </>
-      )}
+      <section>
+        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-400">
+          Reading history
+        </h2>
+        <ReadingHistoryTimeline editionId={editionId} logs={historyLogs} />
+      </section>
 
       {edition.sibling_editions.length > 0 && (
         <section>
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-400">
-            Other editions
+            Other editions you own
           </h2>
           <EditionPicker editions={edition.sibling_editions} />
         </section>

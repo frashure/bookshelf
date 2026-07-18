@@ -4,7 +4,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = () => logout().then(() => navigate("/login"));
@@ -31,13 +31,16 @@ export default function Layout({ children }: { children: ReactNode }) {
             <SidebarLink to="/wishlist">Wishlist</SidebarLink>
           </nav>
         </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="text-left text-sm text-stone-400 hover:text-stone-200"
-        >
-          Log out
-        </button>
+        <div className="space-y-2">
+          {user && <p className="text-xs text-stone-500">Signed in as {user.username}</p>}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="text-left text-sm text-stone-400 hover:text-stone-200"
+          >
+            Log out
+          </button>
+        </div>
       </aside>
 
       <div className="flex flex-1 flex-col">

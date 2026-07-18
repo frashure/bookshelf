@@ -7,7 +7,9 @@ import type {
   ReadingListItem,
   ReadingLog,
   ReadingLogInput,
-  WishlistItem,
+  User,
+  WishlistItemCreatePayload,
+  WishlistItemRead,
   Work,
   WorkUpdatePayload,
 } from "./types";
@@ -56,10 +58,13 @@ function toQuery(params?: Record<string, string | undefined>): string {
 }
 
 export const api = {
-  login: (password: string) =>
-    request<{ ok: boolean }>("/auth/login", { method: "POST", body: JSON.stringify({ password }) }),
+  login: (username: string, password: string) =>
+    request<{ ok: boolean }>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    }),
   logout: () => request<{ ok: boolean }>("/auth/logout", { method: "POST" }),
-  me: () => request<{ ok: boolean }>("/auth/me"),
+  me: () => request<User>("/auth/me"),
 
   lookupIsbn: (isbn: string) => request<LookupResult>(`/lookup/${encodeURIComponent(isbn)}`),
 
@@ -96,5 +101,9 @@ export const api = {
 
   getReadingList: () => request<ReadingListItem[]>("/reading-list"),
 
-  getWishlist: () => request<WishlistItem[]>("/wishlist"),
+  listWishlist: () => request<WishlistItemRead[]>("/wishlist"),
+  getWishlistItem: (id: number) => request<WishlistItemRead>(`/wishlist/${id}`),
+  createWishlistItem: (payload: WishlistItemCreatePayload) =>
+    request<WishlistItemRead>("/wishlist", { method: "POST", body: JSON.stringify(payload) }),
+  deleteWishlistItem: (id: number) => request<void>(`/wishlist/${id}`, { method: "DELETE" }),
 };

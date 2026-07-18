@@ -5,6 +5,7 @@ import type {
   EditionCreatePayload,
   EditionUpdatePayload,
   ReadingLogInput,
+  WishlistItemCreatePayload,
   WorkUpdatePayload,
 } from "./types";
 
@@ -49,7 +50,35 @@ export function useReadingList() {
 }
 
 export function useWishlist() {
-  return useQuery({ queryKey: ["wishlist"], queryFn: api.getWishlist });
+  return useQuery({ queryKey: ["wishlist"], queryFn: api.listWishlist });
+}
+
+export function useWishlistItem(id: number) {
+  return useQuery({
+    queryKey: ["wishlist", id],
+    queryFn: () => api.getWishlistItem(id),
+    enabled: Number.isFinite(id),
+  });
+}
+
+export function useCreateWishlistItem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: WishlistItemCreatePayload) => api.createWishlistItem(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["wishlist"] });
+    },
+  });
+}
+
+export function useDeleteWishlistItem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.deleteWishlistItem(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["wishlist"] });
+    },
+  });
 }
 
 export function useCreateEdition() {
@@ -80,7 +109,6 @@ export function useUpdateEdition(id: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["editions", id] });
       queryClient.invalidateQueries({ queryKey: ["works"] });
-      queryClient.invalidateQueries({ queryKey: ["wishlist"] });
     },
   });
 }
@@ -91,7 +119,6 @@ export function useDeleteEdition() {
     mutationFn: (id: number) => api.deleteEdition(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["works"] });
-      queryClient.invalidateQueries({ queryKey: ["wishlist"] });
     },
   });
 }
@@ -110,6 +137,7 @@ export function useCreateReadingLog(editionId: number) {
     mutationFn: (payload: ReadingLogInput) => api.createReadingLog(editionId, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["editions", editionId] });
+      queryClient.invalidateQueries({ queryKey: ["works"] });
     },
   });
 }
@@ -121,6 +149,7 @@ export function useUpdateReadingLog(editionId: number) {
       api.updateReadingLog(editionId, logId, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["editions", editionId] });
+      queryClient.invalidateQueries({ queryKey: ["works"] });
     },
   });
 }
@@ -131,6 +160,7 @@ export function useDeleteReadingLog(editionId: number) {
     mutationFn: (logId: number) => api.deleteReadingLog(editionId, logId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["editions", editionId] });
+      queryClient.invalidateQueries({ queryKey: ["works"] });
     },
   });
 }

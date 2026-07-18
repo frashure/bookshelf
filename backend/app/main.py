@@ -1,10 +1,20 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
 from app.routers import auth, editions, genres, lookup, reading, reading_list, wishlist, works
+from app.startup import seed_users_and_backfill
 
-app = FastAPI(title="Bookshelf")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await seed_users_and_backfill()
+    yield
+
+
+app = FastAPI(title="Bookshelf", lifespan=lifespan)
 
 settings = get_settings()
 app.add_middleware(

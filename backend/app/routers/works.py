@@ -3,16 +3,17 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.security import require_session
+from app.core.security import get_current_user
 from app.db.session import get_db
-from app.models.edition import Edition, EditionStatus
+from app.models.edition import Edition
 from app.models.genre import Genre
 from app.models.reading_log import ReadingStatus
+from app.models.user import User
 from app.models.work import Work
 from app.schemas.work import WorkRead, WorkUpdate
 from app.services.catalog import resolve_authors, resolve_genres
 
-router = APIRouter(prefix="/api/works", tags=["works"], dependencies=[Depends(require_session)])
+router = APIRouter(prefix="/api/works", tags=["works"], dependencies=[Depends(get_current_user)])
 
 # Currently-reading always wins; otherwise "have I read this" outranks "it's queued".
 _STATUS_PRIORITY = [
@@ -31,13 +32,16 @@ def _work_query():
     )
 
 
-def _work_to_read(work: Work) -> WorkRead:
-    # Work.editions is a live cascade "delete-orphan" relationship — never reassign it to a
-    # filtered subset (that would mark the excluded rows for deletion on next commit). Build
-    # the owned-only list into a separate local variable instead, same pattern _get_edition_read
-    # in routers/editions.py already uses for sibling_editions.
-    owned_editions = [e for e in work.editions if e.status == EditionStatus.OWNED]
-    statuses = {log.status for edition in owned_editions for log in edition.reading_logs}
+def _work_to_read(work: Work, current_user_id: int) -> WorkRead:
+    # Reading status must be scoped to the requesting user's own logs — the shared
+    # library means other users' reading logs on the same edition are also loaded
+    # here, but they must never drive what this user's card badge shows.
+    statuses = {
+        log.status
+        for edition in work.editions
+        for log in edition.reading_logs
+        if log.user_id == current_user_id
+    }
     reading_status = next((s for s in _STATUS_PRIORITY if s in statuses), None)
 
     return WorkRead.model_validate(
@@ -49,7 +53,7 @@ def _work_to_read(work: Work) -> WorkRead:
             "open_library_work_id": work.open_library_work_id,
             "authors": work.authors,
             "genres": work.genres,
-            "editions": owned_editions,
+            "editions": work.editions,
             "reading_status": reading_status,
             "category": work.category,
         }
@@ -60,6 +64,7 @@ def _work_to_read(work: Work) -> WorkRead:
 async def list_works(
     search: str | None = None,
     genre: str | None = None,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[WorkRead]:
     stmt = _work_query()
@@ -69,19 +74,23 @@ async def list_works(
         stmt = stmt.join(Work.genres).where(Genre.name == genre)
     result = await db.execute(stmt)
     works = list(result.scalars().unique())
-    # Wishlist-only works don't appear in the main library listing — only on /wishlist.
-    return [
-        _work_to_read(w) for w in works if any(e.status == EditionStatus.OWNED for e in w.editions)
-    ]
+    return [_work_to_read(w, current_user.id) for w in works]
 
 
 @router.get("/{work_id}", response_model=WorkRead)
-async def get_work(work_id: int, db: AsyncSession = Depends(get_db)) -> WorkRead:
-    return _work_to_read(await _get_work_or_404(db, work_id))
+async def get_work(
+    work_id: int, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> WorkRead:
+    return _work_to_read(await _get_work_or_404(db, work_id), current_user.id)
 
 
 @router.patch("/{work_id}", response_model=WorkRead)
-async def update_work(work_id: int, payload: WorkUpdate, db: AsyncSession = Depends(get_db)) -> WorkRead:
+async def update_work(
+    work_id: int,
+    payload: WorkUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> WorkRead:
     work = await _get_work_or_404(db, work_id)
     if payload.title is not None:
         work.title = payload.title
@@ -96,7 +105,7 @@ async def update_work(work_id: int, payload: WorkUpdate, db: AsyncSession = Depe
     if payload.category is not None:
         work.category = payload.category
     await db.commit()
-    return _work_to_read(await _get_work_or_404(db, work_id))
+    return _work_to_read(await _get_work_or_404(db, work_id), current_user.id)
 
 
 @router.delete("/{work_id}", status_code=status.HTTP_204_NO_CONTENT)

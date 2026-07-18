@@ -1,9 +1,9 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "../api/client";
-import { useCreateEdition, useLookup } from "../api/hooks";
-import type { AuthorInput, BookCategory, EditionFormat, EditionStatus } from "../api/types";
+import { useCreateEdition, useCreateWishlistItem, useLookup, useWishlistItem } from "../api/hooks";
+import type { AuthorInput, BookCategory, EditionFormat } from "../api/types";
 import BarcodeScanner from "../components/BarcodeScanner";
 import Field from "../components/Field";
 import GenreEditor from "../components/GenreEditor";
@@ -30,17 +30,27 @@ interface FormState {
 
 export default function AddBook() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const wishlistItemIdParam = searchParams.get("wishlistItemId");
+  const wishlistItemId = wishlistItemIdParam ? Number(wishlistItemIdParam) : NaN;
+  // Converting a wishlist item into a real shared library entry re-runs this same
+  // form/dedup flow, pre-filled from the saved snapshot instead of a fresh lookup —
+  // the shared library may have changed since the item was wishlisted.
+  const isConverting = Number.isFinite(wishlistItemId);
+
   const [tab, setTab] = useState<Tab>("scan");
   const [manualIsbn, setManualIsbn] = useState("");
   const [activeIsbn, setActiveIsbn] = useState<string | null>(null);
-  const lookup = useLookup(activeIsbn);
+  const lookup = useLookup(isConverting ? null : activeIsbn);
+  const wishlistItem = useWishlistItem(isConverting ? wishlistItemId : NaN);
   const createEdition = useCreateEdition();
+  const createWishlistItem = useCreateWishlistItem();
 
   const [linkDecision, setLinkDecision] = useState<"ask" | "link" | "new">("ask");
   const [form, setForm] = useState<FormState | null>(null);
 
   useEffect(() => {
-    if (lookup.data) {
+    if (!isConverting && lookup.data) {
       setForm({
         title: lookup.data.title,
         subtitle: lookup.data.subtitle ?? "",
@@ -57,7 +67,34 @@ export default function AddBook() {
       });
       setLinkDecision(lookup.data.candidate_work ? "ask" : "new");
     }
-  }, [lookup.data]);
+  }, [isConverting, lookup.data]);
+
+  useEffect(() => {
+    if (isConverting && wishlistItem.data) {
+      const item = wishlistItem.data;
+      setForm({
+        title: item.title,
+        subtitle: item.subtitle ?? "",
+        description: item.description ?? "",
+        publisher: item.publisher ?? "",
+        publishedDate: item.published_date ?? "",
+        pageCount: item.page_count?.toString() ?? "",
+        format: item.format,
+        category: item.category ?? null,
+        coverUrl: item.cover_url ?? "",
+        language: item.language ?? "",
+        // Wishlist items only ever store author names, not bio/birth_date enrichment.
+        authors: item.authors.map((name) => ({ name })),
+        genreNames: item.genre_names,
+      });
+      setLinkDecision(item.candidate_work ? "ask" : "new");
+    }
+  }, [isConverting, wishlistItem.data]);
+
+  const activeSource = isConverting ? wishlistItem.data : lookup.data;
+  const isLoadingSource = isConverting ? wishlistItem.isLoading : lookup.isLoading;
+  const sourceError = isConverting ? wishlistItem.error : lookup.error;
+  const isSourceError = isConverting ? wishlistItem.isError : lookup.isError;
 
   function handleManualSubmit(e: FormEvent) {
     e.preventDefault();
@@ -65,45 +102,74 @@ export default function AddBook() {
   }
 
   function resetForm() {
+    if (isConverting) {
+      navigate("/wishlist");
+      return;
+    }
     setForm(null);
     setActiveIsbn(null);
     setManualIsbn("");
   }
 
-  async function handleSave(status: EditionStatus) {
-    if (!form || !lookup.data) return;
+  async function handleSaveToLibrary() {
+    if (!form || !activeSource) return;
     const isLinking = linkDecision === "link";
     const edition = await createEdition.mutateAsync({
-      isbn13: lookup.data.isbn13 ?? undefined,
-      isbn10: lookup.data.isbn10 ?? undefined,
+      isbn13: activeSource.isbn13 ?? undefined,
+      isbn10: activeSource.isbn10 ?? undefined,
       publisher: form.publisher || undefined,
       published_date: form.publishedDate || undefined,
       page_count: form.pageCount ? Number(form.pageCount) : undefined,
       format: form.format,
       cover_url: form.coverUrl || undefined,
       language: form.language || undefined,
-      metadata_source: lookup.data.metadata_source,
-      raw_metadata: lookup.data.raw_metadata,
-      open_library_work_id: lookup.data.open_library_work_id ?? undefined,
-      link_to_work_id: isLinking ? lookup.data.candidate_work?.work_id : undefined,
+      metadata_source: activeSource.metadata_source,
+      raw_metadata: activeSource.raw_metadata,
+      open_library_work_id: activeSource.open_library_work_id ?? undefined,
+      link_to_work_id: isLinking ? activeSource.candidate_work?.work_id : undefined,
       title: isLinking ? undefined : form.title,
       subtitle: isLinking ? undefined : form.subtitle || undefined,
       description: isLinking ? undefined : form.description || undefined,
       authors: isLinking ? undefined : form.authors,
       category: isLinking ? undefined : form.category ?? undefined,
       genre_names: form.genreNames,
-      status,
+      source_wishlist_item_id: isConverting ? wishlistItemId : undefined,
     });
     navigate(`/editions/${edition.id}`);
   }
 
-  const awaitingLinkDecision = !!lookup.data?.candidate_work && linkDecision === "ask";
+  async function handleAddToWishlist() {
+    if (!form || !lookup.data) return;
+    await createWishlistItem.mutateAsync({
+      isbn13: lookup.data.isbn13 ?? undefined,
+      isbn10: lookup.data.isbn10 ?? undefined,
+      title: form.title,
+      subtitle: form.subtitle || undefined,
+      description: form.description || undefined,
+      authors: form.authors.map((a) => a.name),
+      publisher: form.publisher || undefined,
+      published_date: form.publishedDate || undefined,
+      page_count: form.pageCount ? Number(form.pageCount) : undefined,
+      format: form.format,
+      category: form.category ?? undefined,
+      cover_url: form.coverUrl || undefined,
+      language: form.language || undefined,
+      metadata_source: lookup.data.metadata_source,
+      raw_metadata: lookup.data.raw_metadata,
+      open_library_work_id: lookup.data.open_library_work_id ?? undefined,
+      genre_names: form.genreNames,
+    });
+    navigate("/wishlist");
+  }
+
+  const awaitingLinkDecision = !!activeSource?.candidate_work && linkDecision === "ask";
+  const saveError = createEdition.error ?? createWishlistItem.error;
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
-      <h1 className="text-xl font-semibold">Add a book</h1>
+      <h1 className="text-xl font-semibold">{isConverting ? "Add to your library" : "Add a book"}</h1>
 
-      {!form && (
+      {!isConverting && !form && (
         <div className="flex gap-2">
           <TabButton active={tab === "scan"} onClick={() => setTab("scan")}>
             Scan
@@ -114,9 +180,9 @@ export default function AddBook() {
         </div>
       )}
 
-      {!form && tab === "scan" && <BarcodeScanner onDetected={setActiveIsbn} />}
+      {!isConverting && !form && tab === "scan" && <BarcodeScanner onDetected={setActiveIsbn} />}
 
-      {!form && tab === "manual" && (
+      {!isConverting && !form && tab === "manual" && (
         <form onSubmit={handleManualSubmit} className="flex gap-2">
           <input
             value={manualIsbn}
@@ -133,18 +199,18 @@ export default function AddBook() {
         </form>
       )}
 
-      {lookup.isLoading && <p className="text-sm text-stone-500">Looking up metadata…</p>}
-      {lookup.isError && (
+      {isLoadingSource && <p className="text-sm text-stone-500">Looking up metadata…</p>}
+      {isSourceError && (
         <p className="text-sm text-red-400">
-          {lookup.error instanceof ApiError ? lookup.error.message : "Lookup failed"}
+          {sourceError instanceof ApiError ? sourceError.message : "Lookup failed"}
         </p>
       )}
 
-      {form && lookup.data && (
+      {form && activeSource && (
         <div className="space-y-4">
-          {lookup.data.candidate_work && linkDecision === "ask" && (
+          {activeSource.candidate_work && linkDecision === "ask" && (
             <WorkMatchConfirm
-              candidateTitle={lookup.data.candidate_work.title}
+              candidateTitle={activeSource.candidate_work.title}
               onLink={() => setLinkDecision("link")}
               onCreateNew={() => setLinkDecision("new")}
             />
@@ -261,29 +327,31 @@ export default function AddBook() {
             />
           </Field>
 
-          {createEdition.isError && (
+          {saveError && (
             <p className="text-sm text-red-400">
-              {createEdition.error instanceof ApiError ? createEdition.error.message : "Could not save"}
+              {saveError instanceof ApiError ? saveError.message : "Could not save"}
             </p>
           )}
 
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => handleSave("owned")}
+              onClick={handleSaveToLibrary}
               disabled={createEdition.isPending || awaitingLinkDecision}
               className="rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-500 disabled:opacity-50"
             >
               {createEdition.isPending ? "Saving…" : "Save to library"}
             </button>
-            <button
-              type="button"
-              onClick={() => handleSave("wishlist")}
-              disabled={createEdition.isPending || awaitingLinkDecision}
-              className="rounded-md bg-stone-700 px-4 py-2 text-sm font-medium text-stone-100 hover:bg-stone-600 disabled:opacity-50"
-            >
-              Add to wishlist
-            </button>
+            {!isConverting && (
+              <button
+                type="button"
+                onClick={handleAddToWishlist}
+                disabled={createWishlistItem.isPending || awaitingLinkDecision}
+                className="rounded-md bg-stone-700 px-4 py-2 text-sm font-medium text-stone-100 hover:bg-stone-600 disabled:opacity-50"
+              >
+                {createWishlistItem.isPending ? "Saving…" : "Add to wishlist"}
+              </button>
+            )}
             <button
               type="button"
               onClick={resetForm}

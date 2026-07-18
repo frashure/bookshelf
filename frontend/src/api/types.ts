@@ -11,7 +11,10 @@ export type ReadingStatus = "want_to_read" | "reading" | "finished" | "dnf";
 
 export type BookCategory = "fiction" | "nonfiction";
 
-export type EditionStatus = "owned" | "wishlist";
+export interface User {
+  id: number;
+  username: string;
+}
 
 export interface Author {
   id: number;
@@ -62,7 +65,6 @@ export interface EditionSummary {
   format: EditionFormat;
   cover_url?: string | null;
   page_count?: number | null;
-  status: EditionStatus;
 }
 
 export interface WorkRef {
@@ -91,7 +93,6 @@ export interface EditionDetail {
   updated_at: string;
   reading_logs: ReadingLog[];
   sibling_editions: EditionSummary[];
-  status: EditionStatus;
 }
 
 export interface Work {
@@ -111,11 +112,6 @@ export interface ReadingListItem {
   edition: EditionSummary;
   work: WorkRef;
   log: ReadingLog;
-}
-
-export interface WishlistItem {
-  edition: EditionSummary;
-  work: WorkRef;
 }
 
 export interface WorkMatchCandidate {
@@ -145,6 +141,51 @@ export interface LookupResult {
   candidate_work?: WorkMatchCandidate | null;
 }
 
+// Per-user wishlist entry: a denormalized snapshot, not tied to Work/Edition —
+// converting it goes through AddBook again (see pages/AddBook.tsx's ?wishlistItemId=).
+export interface WishlistItemRead {
+  id: number;
+  isbn13?: string | null;
+  isbn10?: string | null;
+  title: string;
+  subtitle?: string | null;
+  description?: string | null;
+  authors: string[];
+  publisher?: string | null;
+  published_date?: string | null;
+  page_count?: number | null;
+  format: EditionFormat;
+  category?: BookCategory | null;
+  cover_url?: string | null;
+  language?: string | null;
+  metadata_source: MetadataSource;
+  raw_metadata?: unknown;
+  open_library_work_id?: string | null;
+  genre_names: string[];
+  created_at: string;
+  candidate_work?: WorkMatchCandidate | null;
+}
+
+export interface WishlistItemCreatePayload {
+  isbn13?: string | null;
+  isbn10?: string | null;
+  title: string;
+  subtitle?: string | null;
+  description?: string | null;
+  authors?: string[];
+  publisher?: string | null;
+  published_date?: string | null;
+  page_count?: number | null;
+  format?: EditionFormat;
+  category?: BookCategory | null;
+  cover_url?: string | null;
+  language?: string | null;
+  metadata_source: MetadataSource;
+  raw_metadata?: unknown;
+  open_library_work_id?: string | null;
+  genre_names?: string[];
+}
+
 export interface EditionCreatePayload {
   isbn13?: string | null;
   isbn10?: string | null;
@@ -164,7 +205,7 @@ export interface EditionCreatePayload {
   authors?: AuthorInput[];
   genre_names?: string[];
   category?: BookCategory | null;
-  status?: EditionStatus;
+  source_wishlist_item_id?: number | null;
 }
 
 export interface EditionUpdatePayload {
@@ -174,7 +215,6 @@ export interface EditionUpdatePayload {
   format?: EditionFormat;
   cover_url?: string | null;
   language?: string | null;
-  status?: EditionStatus;
 }
 
 export interface WorkUpdatePayload {

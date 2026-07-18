@@ -22,11 +22,6 @@ class MetadataSource(str, enum.Enum):
     MANUAL = "manual"
 
 
-class EditionStatus(str, enum.Enum):
-    OWNED = "owned"
-    WISHLIST = "wishlist"
-
-
 class Edition(Base, TimestampMixin):
     __tablename__ = "editions"
 
@@ -49,12 +44,6 @@ class Edition(Base, TimestampMixin):
         Enum(MetadataSource, name="metadata_source", native_enum=False)
     )
     raw_metadata: Mapped[dict | None] = mapped_column(JSONB)
-    status: Mapped[EditionStatus] = mapped_column(
-        Enum(EditionStatus, name="edition_status", native_enum=False),
-        default=EditionStatus.OWNED,
-        server_default="owned",
-        nullable=False,
-    )
 
     work: Mapped["Work"] = relationship(back_populates="editions")  # noqa: F821
     reading_logs: Mapped[list["ReadingLog"]] = relationship(  # noqa: F821

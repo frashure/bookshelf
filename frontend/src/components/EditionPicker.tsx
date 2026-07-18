@@ -24,14 +24,7 @@ export default function EditionPicker({ editions, emptyMessage = "No other editi
               <img src={edition.cover_url} alt="" className="h-10 w-7 rounded object-cover" />
             )}
             <span>
-              <span className="flex items-center gap-1.5">
-                <span className="capitalize text-stone-200">{edition.format.replace(/_/g, " ")}</span>
-                {edition.status === "wishlist" && (
-                  <span className="rounded-full bg-stone-700 px-1.5 py-0.5 text-[10px] font-medium text-stone-300">
-                    Wishlist
-                  </span>
-                )}
-              </span>
+              <span className="block capitalize text-stone-200">{edition.format.replace(/_/g, " ")}</span>
               <span className="block text-xs text-stone-500">{edition.publisher ?? "Unknown publisher"}</span>
             </span>
           </Link>

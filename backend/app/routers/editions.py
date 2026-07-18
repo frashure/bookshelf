@@ -3,14 +3,16 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.security import require_session
+from app.core.security import get_current_user
 from app.db.session import get_db
-from app.models.edition import Edition, EditionStatus
+from app.models.edition import Edition
+from app.models.user import User
+from app.models.wishlist_item import WishlistItem
 from app.models.work import Work
 from app.schemas.edition import EditionCreate, EditionRead, EditionUpdate
 from app.services.catalog import resolve_authors, resolve_genres
 
-router = APIRouter(prefix="/api/editions", tags=["editions"], dependencies=[Depends(require_session)])
+router = APIRouter(prefix="/api/editions", tags=["editions"], dependencies=[Depends(get_current_user)])
 
 
 def _edition_query():
@@ -22,13 +24,16 @@ def _edition_query():
 
 
 @router.post("", response_model=EditionRead, status_code=status.HTTP_201_CREATED)
-async def create_edition(payload: EditionCreate, db: AsyncSession = Depends(get_db)) -> EditionRead:
+async def create_edition(
+    payload: EditionCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> EditionRead:
     if payload.isbn13:
         existing_stmt = select(Edition).where(Edition.isbn13 == payload.isbn13)
         existing = (await db.execute(existing_stmt)).scalar_one_or_none()
         if existing:
-            where = "wishlist" if existing.status == EditionStatus.WISHLIST else "library"
-            raise HTTPException(status.HTTP_409_CONFLICT, f"This edition is already in your {where}")
+            raise HTTPException(status.HTTP_409_CONFLICT, "This edition is already in your library")
 
     if payload.link_to_work_id is not None:
         work = await db.get(Work, payload.link_to_work_id, options=[selectinload(Work.genres)])
@@ -63,9 +68,14 @@ async def create_edition(payload: EditionCreate, db: AsyncSession = Depends(get_
         language=payload.language,
         metadata_source=payload.metadata_source,
         raw_metadata=payload.raw_metadata,
-        status=payload.status,
     )
     db.add(edition)
+
+    if payload.source_wishlist_item_id is not None:
+        wishlist_item = await db.get(WishlistItem, payload.source_wishlist_item_id)
+        if wishlist_item is not None and wishlist_item.user_id == current_user.id:
+            await db.delete(wishlist_item)
+
     await db.commit()
     return await _get_edition_read(db, edition.id)
 
@@ -132,6 +142,5 @@ async def _get_edition_read(db: AsyncSession, edition_id: int) -> EditionRead:
         "updated_at": edition.updated_at,
         "reading_logs": edition.reading_logs,
         "sibling_editions": list(siblings),
-        "status": edition.status,
     }
     return EditionRead.model_validate(data)

@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from app.models.edition import EditionFormat, EditionStatus, MetadataSource
+from app.models.edition import EditionFormat, MetadataSource
 from app.models.work import BookCategory
 from app.schemas.author import AuthorInput, AuthorRead
 from app.schemas.genre import GenreRead
@@ -22,7 +22,6 @@ class EditionSummary(BaseModel):
     format: EditionFormat
     cover_url: str | None = None
     page_count: int | None = None
-    status: EditionStatus
 
 
 class WorkRef(BaseModel):
@@ -57,7 +56,6 @@ class EditionRead(BaseModel):
     updated_at: datetime
     reading_logs: list[ReadingLogRead] = []
     sibling_editions: list[EditionSummary] = []
-    status: EditionStatus
 
 
 class EditionUpdate(BaseModel):
@@ -67,7 +65,6 @@ class EditionUpdate(BaseModel):
     format: EditionFormat | None = None
     cover_url: str | None = None
     language: str | None = None
-    status: EditionStatus | None = None
 
 
 class EditionCreate(BaseModel):
@@ -82,7 +79,6 @@ class EditionCreate(BaseModel):
     metadata_source: MetadataSource
     raw_metadata: dict | None = None
     open_library_work_id: str | None = None
-    status: EditionStatus = EditionStatus.OWNED
 
     # Exactly one of these drives which Work the new Edition attaches to.
     link_to_work_id: int | None = None
@@ -92,6 +88,10 @@ class EditionCreate(BaseModel):
     authors: list[AuthorInput] = []
     genre_names: list[str] = []
     category: BookCategory | None = None
+
+    # When set, the wishlist item this edition was converted from is deleted in the
+    # same transaction (ownership of the item is verified against the current user).
+    source_wishlist_item_id: int | None = None
 
     @model_validator(mode="after")
     def _check_work_target(self) -> "EditionCreate":

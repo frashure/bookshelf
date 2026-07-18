@@ -23,6 +23,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://bookshelf:bookshelf@db:5432/bookshelf
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      INITIAL_USERS: ${INITIAL_USERS:-}
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
       GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
       CORS_ORIGINS: '["http://localhost:8080"]'

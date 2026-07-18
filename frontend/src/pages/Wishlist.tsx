@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 
-import { useUpdateEdition, useWishlist } from "../api/hooks";
-import type { WishlistItem } from "../api/types";
+import { useDeleteWishlistItem, useWishlist } from "../api/hooks";
+import type { WishlistItemRead } from "../api/types";
 
 export default function Wishlist() {
   const { data: items, isLoading } = useWishlist();
@@ -16,7 +16,7 @@ export default function Wishlist() {
       ) : (
         <ul className="space-y-3">
           {items.map((item) => (
-            <WishlistRow key={item.edition.id} item={item} />
+            <WishlistRow key={item.id} item={item} />
           ))}
         </ul>
       )}
@@ -24,38 +24,38 @@ export default function Wishlist() {
   );
 }
 
-function WishlistRow({ item }: { item: WishlistItem }) {
-  const { edition, work } = item;
-  const updateEdition = useUpdateEdition(edition.id);
+function WishlistRow({ item }: { item: WishlistItemRead }) {
+  const deleteItem = useDeleteWishlistItem();
 
   return (
     <li className="flex items-center gap-4 rounded-lg border border-stone-800 bg-stone-900 p-3">
-      <Link
-        to={`/editions/${edition.id}`}
-        className="flex min-w-0 flex-1 items-center gap-4 hover:opacity-80"
-      >
-        {edition.cover_url && (
-          <img src={edition.cover_url} alt="" className="h-16 w-11 shrink-0 rounded object-cover" />
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-stone-100">{work.title}</p>
-          <p className="truncate text-xs text-stone-500">
-            {work.authors.map((a) => a.name).join(", ") || "Unknown author"}
-          </p>
-          <p className="mt-1 text-xs text-stone-500">
-            {edition.format.replace(/_/g, " ")}
-            {edition.publisher ? ` · ${edition.publisher}` : ""}
-          </p>
-        </div>
-      </Link>
+      {item.cover_url && (
+        <img src={item.cover_url} alt="" className="h-16 w-11 shrink-0 rounded object-cover" />
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-stone-100">{item.title}</p>
+        <p className="truncate text-xs text-stone-500">
+          {item.authors.join(", ") || "Unknown author"}
+        </p>
+        <p className="mt-1 text-xs text-stone-500">
+          {item.format.replace(/_/g, " ")}
+          {item.publisher ? ` · ${item.publisher}` : ""}
+        </p>
+      </div>
       <button
         type="button"
-        onClick={() => updateEdition.mutate({ status: "owned" })}
-        disabled={updateEdition.isPending}
-        className="shrink-0 rounded-md bg-amber-600 px-3 py-1.5 text-sm font-medium text-stone-950 hover:bg-amber-500 disabled:opacity-50"
+        onClick={() => deleteItem.mutate(item.id)}
+        disabled={deleteItem.isPending}
+        className="shrink-0 text-xs text-stone-500 hover:text-red-400 disabled:opacity-50"
       >
-        {updateEdition.isPending ? "Marking…" : "Mark as owned"}
+        Remove
       </button>
+      <Link
+        to={`/add?wishlistItemId=${item.id}`}
+        className="shrink-0 rounded-md bg-amber-600 px-3 py-1.5 text-sm font-medium text-stone-950 hover:bg-amber-500"
+      >
+        Mark as owned
+      </Link>
     </li>
   );
 }
