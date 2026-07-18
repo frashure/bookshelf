@@ -21,12 +21,12 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql+asyncpg://bookshelf:bookshelf@db:5432/bookshelf
+      DATABASE_URL: postgresql+asyncpg://bookshelf:bookshelf@${DB_HOST:-db}:5432/bookshelf
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       INITIAL_USERS: ${INITIAL_USERS:-}
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
       GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
-      CORS_ORIGINS: '["http://localhost:8080"]'
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:8080"]}
     ports:
       - "8000:8000"
 
@@ -35,6 +35,9 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
+    environment:
+      BACKEND_HOST: ${BACKEND_HOST:-backend}
+      BACKEND_PORT: ${BACKEND_PORT:-8000}
     ports:
       - "8080:80"
 
