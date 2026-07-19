@@ -24,13 +24,22 @@ export default function ProgressUpdater({ editionId, pageCount, activeLog }: Pro
 
   if (!activeLog) {
     return (
-      <button
-        type="button"
-        onClick={() => createLog.mutate({ status: "reading", started_at: today() })}
-        className="rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-500"
-      >
-        Start reading
-      </button>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => createLog.mutate({ status: "reading", started_at: today() })}
+          className="rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-500"
+        >
+          Start reading
+        </button>
+        <button
+          type="button"
+          onClick={() => createLog.mutate({ status: "finished", finished_at: today() })}
+          className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-emerald-500"
+        >
+          Mark as read
+        </button>
+      </div>
     );
   }
 
@@ -66,15 +75,29 @@ export default function ProgressUpdater({ editionId, pageCount, activeLog }: Pro
 
       <div className="flex gap-2">
         {activeLog.status === "want_to_read" && (
-          <button
-            type="button"
-            onClick={() =>
-              updateLog.mutate({ logId: activeLog.id, payload: { status: "reading", started_at: today() } })
-            }
-            className="rounded-md bg-amber-600 px-3 py-1.5 text-sm font-medium text-stone-950 hover:bg-amber-500"
-          >
-            Start reading
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() =>
+                updateLog.mutate({ logId: activeLog.id, payload: { status: "reading", started_at: today() } })
+              }
+              className="rounded-md bg-amber-600 px-3 py-1.5 text-sm font-medium text-stone-950 hover:bg-amber-500"
+            >
+              Start reading
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                updateLog.mutate({
+                  logId: activeLog.id,
+                  payload: { status: "finished", finished_at: today() },
+                })
+              }
+              className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-stone-950 hover:bg-emerald-500"
+            >
+              Mark as read
+            </button>
+          </>
         )}
         {activeLog.status === "reading" && (
           <>
