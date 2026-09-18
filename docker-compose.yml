@@ -39,7 +39,7 @@ services:
       BACKEND_HOST: ${BACKEND_HOST:-backend}
       BACKEND_PORT: ${BACKEND_PORT:-8000}
     ports:
-      - "8080:80"
+      - "8081:80"
 
 volumes:
   db-data:
