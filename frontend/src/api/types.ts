@@ -31,7 +31,15 @@ export interface AuthorInput {
 
 export interface Genre {
   id: number;
-  name: string;
+  code: string | null;
+  heading: string;
+  label: string;
+}
+
+export interface SuggestedGenre {
+  code: string;
+  label: string;
+  confidence: "high" | "low";
 }
 
 export interface ReadingLog {
@@ -132,7 +140,7 @@ export interface LookupResult {
   cover_url?: string | null;
   language?: string | null;
   authors: AuthorInput[];
-  suggested_genres: string[];
+  suggested_genres: SuggestedGenre[];
   category_guess?: BookCategory | null;
   format_guess: EditionFormat;
   metadata_source: MetadataSource;

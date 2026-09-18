@@ -68,8 +68,8 @@ export const api = {
 
   lookupIsbn: (isbn: string) => request<LookupResult>(`/lookup/${encodeURIComponent(isbn)}`),
 
-  listWorks: (params?: { search?: string; genre?: string }) =>
-    request<Work[]>(`/works${toQuery(params)}`),
+  listWorks: (params?: { search?: string; genre_id?: number }) =>
+    request<Work[]>(`/works${toQuery({ search: params?.search, genre_id: params?.genre_id?.toString() })}`),
   getWork: (id: number) => request<Work>(`/works/${id}`),
   updateWork: (id: number, payload: WorkUpdatePayload) =>
     request<Work>(`/works/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),

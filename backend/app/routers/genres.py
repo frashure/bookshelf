@@ -12,5 +12,5 @@ router = APIRouter(prefix="/api/genres", tags=["genres"], dependencies=[Depends(
 
 @router.get("", response_model=list[GenreRead])
 async def list_genres(db: AsyncSession = Depends(get_db)) -> list[Genre]:
-    stmt = select(Genre).order_by(Genre.name)
+    stmt = select(Genre).order_by(Genre.heading, Genre.label)
     return list((await db.execute(stmt)).scalars())

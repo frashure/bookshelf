@@ -63,15 +63,15 @@ def _work_to_read(work: Work, current_user_id: int) -> WorkRead:
 @router.get("", response_model=list[WorkRead])
 async def list_works(
     search: str | None = None,
-    genre: str | None = None,
+    genre_id: int | None = None,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[WorkRead]:
     stmt = _work_query()
     if search:
         stmt = stmt.where(Work.title.ilike(f"%{search}%"))
-    if genre:
-        stmt = stmt.join(Work.genres).where(Genre.name == genre)
+    if genre_id:
+        stmt = stmt.join(Work.genres).where(Genre.id == genre_id)
     result = await db.execute(stmt)
     works = list(result.scalars().unique())
     return [_work_to_read(w, current_user.id) for w in works]

@@ -43,7 +43,7 @@ export default function App() {
                   <Route path="/add" element={<AddBook />} />
                   <Route path="/editions/:editionId" element={<BookDetail />} />
                   <Route path="/genres" element={<Genres />} />
-                  <Route path="/genres/:genreName" element={<GenreBooks />} />
+                  <Route path="/genres/:genreId" element={<GenreBooks />} />
                   <Route path="/reading" element={<ReadingList />} />
                   <Route path="/wishlist" element={<Wishlist />} />
                 </Routes>

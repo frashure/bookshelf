@@ -271,7 +271,7 @@ export default function BookDetail() {
               <div>
                 <span className="text-xs font-medium uppercase tracking-wide text-stone-500">Genres</span>
                 <GenreEditor
-                  value={edition.work.genres.map((g) => g.name)}
+                  value={edition.work.genres.map((g) => g.label)}
                   onChange={(genre_names) => updateWork.mutate({ genre_names })}
                 />
               </div>

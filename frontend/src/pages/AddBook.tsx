@@ -63,7 +63,7 @@ export default function AddBook() {
         coverUrl: lookup.data.cover_url ?? "",
         language: lookup.data.language ?? "",
         authors: lookup.data.authors,
-        genreNames: lookup.data.suggested_genres,
+        genreNames: lookup.data.suggested_genres.map((g) => g.label),
       });
       setLinkDecision(lookup.data.candidate_work ? "ask" : "new");
     }

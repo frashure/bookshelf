@@ -6,7 +6,7 @@ import { useGenres } from "../api/hooks";
 export default function Genres() {
   const { data: genres, isLoading } = useGenres();
   const [search, setSearch] = useState("");
-  const filtered = genres?.filter((g) => g.name.toLowerCase().includes(search.toLowerCase())) ?? [];
+  const filtered = genres?.filter((g) => g.label.toLowerCase().includes(search.toLowerCase())) ?? [];
 
   return (
     <div className="space-y-6">
@@ -28,10 +28,10 @@ export default function Genres() {
           {filtered.map((genre) => (
             <Link
               key={genre.id}
-              to={`/genres/${encodeURIComponent(genre.name)}`}
+              to={`/genres/${genre.id}`}
               className="rounded-full bg-stone-800 px-4 py-1.5 text-sm text-stone-200 hover:bg-stone-700"
             >
-              {genre.name}
+              {genre.label}
             </Link>
           ))}
         </div>

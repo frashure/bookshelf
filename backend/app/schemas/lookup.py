@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel
 
 from app.models.edition import EditionFormat, MetadataSource
@@ -9,6 +11,12 @@ class WorkMatchCandidate(BaseModel):
     work_id: int
     title: str
     match_reason: str  # "open_library_work_id" | "title_author"
+
+
+class SuggestedGenre(BaseModel):
+    code: str
+    label: str
+    confidence: Literal["high", "low"]  # high = Google Books match, low = Open Library/fuzzy fallback
 
 
 class LookupResult(BaseModel):
@@ -23,7 +31,7 @@ class LookupResult(BaseModel):
     cover_url: str | None = None
     language: str | None = None
     authors: list[AuthorInput] = []
-    suggested_genres: list[str] = []
+    suggested_genres: list[SuggestedGenre] = []
     category_guess: BookCategory | None = None
     format_guess: EditionFormat = EditionFormat.OTHER
     metadata_source: MetadataSource

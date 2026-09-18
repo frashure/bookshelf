@@ -5,38 +5,42 @@ import httpx
 from app.models.edition import EditionFormat, MetadataSource
 from app.models.work import BookCategory
 from app.schemas.author import AuthorInput
-from app.schemas.lookup import LookupResult
-from app.services import google_books, open_library
+from app.schemas.lookup import LookupResult, SuggestedGenre
+from app.services import bisac, google_books, open_library
 
-_OL_NONFICTION_KEYWORDS = (
-    "biography",
-    "autobiography",
-    "history",
-    "science",
-    "self-help",
-    "business",
-    "economics",
-    "religion",
-    "philosophy",
-    "psychology",
-    "memoir",
-    "true crime",
-    "essays",
-    "textbook",
-    "reference",
-    "cookbook",
-    "travel",
-)
+# Headings whose books are fiction; every other BISAC heading (Science, Cooking,
+# Biography & Autobiography, etc.) is treated as non-fiction. Juvenile/Young Adult
+# each split into their own Fiction/Nonfiction headings in BISAC, same as adult Fiction.
+_FICTION_HEADINGS = {"Fiction", "Juvenile Fiction", "Young Adult Fiction"}
 
 
-def _mentions_nonfiction(lowered_text: str) -> bool:
-    return "nonfiction" in lowered_text or "non-fiction" in lowered_text or "non fiction" in lowered_text
+def _classify_from_bisac_heading(heading: str | None) -> BookCategory | None:
+    if heading is None:
+        return None
+    return BookCategory.FICTION if heading in _FICTION_HEADINGS else BookCategory.NONFICTION
 
 
-def _mentions_fiction(lowered_text: str) -> bool:
-    # "fiction" is a substring of "nonfiction" — e.g. Open Library subject tags like
-    # "nyt:combined-print-and-e-book-nonfiction=..." would otherwise false-positive as fiction.
-    return "fiction" in lowered_text and not _mentions_nonfiction(lowered_text)
+def _resolve_bisac_entries(raw_texts: list[str]) -> list[bisac.BisacEntry]:
+    resolved: list[bisac.BisacEntry] = []
+    seen_codes: set[str] = set()
+    for text in raw_texts:
+        entry = bisac.match_heading(text) or bisac.fuzzy_match(text)
+        if entry and entry.code not in seen_codes:
+            seen_codes.add(entry.code)
+            resolved.append(entry)
+    return resolved
+
+
+def _suggested_genres(entries: list[bisac.BisacEntry], confidence: str) -> list[SuggestedGenre]:
+    return [SuggestedGenre(code=e.code, label=e.label, confidence=confidence) for e in entries]
+
+
+def _category_from_entries(entries: list[bisac.BisacEntry]) -> BookCategory | None:
+    if not entries:
+        return None
+    if any(_classify_from_bisac_heading(e.heading) == BookCategory.FICTION for e in entries):
+        return BookCategory.FICTION
+    return BookCategory.NONFICTION
 
 
 async def lookup_isbn(isbn: str) -> LookupResult | None:
@@ -72,6 +76,9 @@ def _normalize_google(volume: dict, isbn: str) -> LookupResult:
             cover_url = cover_url.replace("http://", "https://")
 
     categories = info.get("categories", [])
+    # Google's categories are already close to verbatim BISAC labels, so this is the
+    # high-confidence genre-suggestion source.
+    entries = _resolve_bisac_entries(categories)
 
     return LookupResult(
         isbn13=identifiers.get("ISBN_13") or (isbn if len(isbn) == 13 else None),
@@ -85,8 +92,8 @@ def _normalize_google(volume: dict, isbn: str) -> LookupResult:
         cover_url=cover_url,
         language=info.get("language"),
         authors=[AuthorInput(name=name) for name in info.get("authors", [])],
-        suggested_genres=categories,
-        category_guess=_classify_from_google_categories(categories),
+        suggested_genres=_suggested_genres(entries, "high"),
+        category_guess=_category_from_entries(entries),
         format_guess=EditionFormat.OTHER,
         metadata_source=MetadataSource.GOOGLE,
         open_library_work_id=None,
@@ -98,7 +105,7 @@ async def _normalize_open_library(client: httpx.AsyncClient, edition_json: dict,
     work_key = None
     work_json: dict | None = None
     description = None
-    suggested_genres: list[str] = []
+    suggested_genres: list[SuggestedGenre] = []
     category_guess: BookCategory | None = None
     works = edition_json.get("works") or []
     if works:
@@ -107,8 +114,12 @@ async def _normalize_open_library(client: httpx.AsyncClient, edition_json: dict,
         if work_json:
             description = _extract_text(work_json.get("description"))
             subjects = work_json.get("subjects") or []
-            suggested_genres = subjects[:5]
-            category_guess = _classify_from_open_library_subjects(subjects)
+            # Open Library subjects are folksonomy tags, not BISAC-compatible — only a
+            # fuzzy match against the BISAC list is attempted, and only the first 5
+            # (arbitrary cap, mirrors the previous behavior) are worth the fuzzy-match cost.
+            entries = _resolve_bisac_entries(subjects[:5])
+            suggested_genres = _suggested_genres(entries, "low")
+            category_guess = _category_from_entries(entries)
 
     # Editions imported from bulk sources (e.g. bwb/idb) often carry no "authors" of
     # their own; Open Library then only links authorship on the parent Work record.
@@ -158,30 +169,6 @@ async def _normalize_open_library(client: httpx.AsyncClient, edition_json: dict,
         open_library_work_id=work_key,
         raw_metadata=edition_json,
     )
-
-
-def _classify_from_google_categories(categories: list[str]) -> BookCategory | None:
-    if not categories:
-        return None
-    lowered = [c.lower() for c in categories]
-    if any(_mentions_fiction(c) for c in lowered):
-        return BookCategory.FICTION
-    # BISAC top-level codes are exhaustive, so categories that exist but say
-    # nothing about fiction are themselves a (weaker) non-fiction signal.
-    return BookCategory.NONFICTION
-
-
-def _classify_from_open_library_subjects(subjects: list[str]) -> BookCategory | None:
-    if not subjects:
-        return None
-    lowered = [s.lower() for s in subjects]
-    if any(_mentions_nonfiction(s) for s in lowered):
-        return BookCategory.NONFICTION
-    if any(_mentions_fiction(s) for s in lowered):
-        return BookCategory.FICTION
-    if any(keyword in s for s in lowered for keyword in _OL_NONFICTION_KEYWORDS):
-        return BookCategory.NONFICTION
-    return None
 
 
 def _guess_format(physical_format: str | None) -> EditionFormat:

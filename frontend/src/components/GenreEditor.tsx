@@ -23,9 +23,9 @@ export default function GenreEditor({ value, onChange }: GenreEditorProps) {
   }
 
   const suggestions = (genres ?? [])
-    .map((g) => g.name)
-    .filter((name) => !value.some((v) => v.toLowerCase() === name.toLowerCase()))
-    .filter((name) => input && name.toLowerCase().includes(input.toLowerCase()))
+    .map((g) => g.label)
+    .filter((label) => !value.some((v) => v.toLowerCase() === label.toLowerCase()))
+    .filter((label) => input && label.toLowerCase().includes(input.toLowerCase()))
     .slice(0, 5);
 
   return (

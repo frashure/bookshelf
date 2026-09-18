@@ -9,7 +9,7 @@ import type {
   WorkUpdatePayload,
 } from "./types";
 
-export function useWorks(params?: { search?: string; genre?: string }) {
+export function useWorks(params?: { search?: string; genre_id?: number }) {
   return useQuery({
     queryKey: ["works", params ?? {}],
     queryFn: () => api.listWorks(params),

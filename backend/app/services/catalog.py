@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.author import Author
 from app.models.genre import Genre
 from app.schemas.author import AuthorInput
+from app.services import bisac
 
 
 async def resolve_authors(db: AsyncSession, authors: list[AuthorInput]) -> list[Author]:
@@ -32,19 +33,38 @@ async def resolve_authors(db: AsyncSession, authors: list[AuthorInput]) -> list[
     return resolved
 
 
-async def resolve_genres(db: AsyncSession, genre_names: list[str]) -> list[Genre]:
+async def resolve_genres(db: AsyncSession, genre_texts: list[str]) -> list[Genre]:
+    """Match free-text genre strings to canonical BISAC Genre rows, get-or-create by
+    code. Text that doesn't confidently match any BISAC heading falls back to a
+    legacy-name row (get-or-create by that text) rather than being discarded —
+    surfaced as "Uncategorized" for later manual reclassification.
+    """
     resolved: list[Genre] = []
-    for raw_name in genre_names:
-        name = raw_name.strip()
-        if not name:
+    for raw_text in genre_texts:
+        text = raw_text.strip()
+        if not text:
             continue
-        stmt = select(Genre).where(func.lower(Genre.name) == name.lower())
-        existing = (await db.execute(stmt)).scalar_one_or_none()
-        if existing:
-            resolved.append(existing)
+        entry = bisac.match_heading(text) or bisac.fuzzy_match(text)
+        if entry:
+            stmt = select(Genre).where(Genre.code == entry.code)
+            existing = (await db.execute(stmt)).scalar_one_or_none()
+            if existing:
+                resolved.append(existing)
+            else:
+                new_genre = Genre(code=entry.code, heading=entry.heading, label=entry.label)
+                db.add(new_genre)
+                await db.flush()
+                resolved.append(new_genre)
         else:
-            new_genre = Genre(name=name)
-            db.add(new_genre)
-            await db.flush()
-            resolved.append(new_genre)
+            stmt = select(Genre).where(
+                Genre.code.is_(None), func.lower(Genre.legacy_name) == text.lower()
+            )
+            existing = (await db.execute(stmt)).scalar_one_or_none()
+            if existing:
+                resolved.append(existing)
+            else:
+                new_genre = Genre(heading="Uncategorized", label=text, legacy_name=text)
+                db.add(new_genre)
+                await db.flush()
+                resolved.append(new_genre)
     return resolved
