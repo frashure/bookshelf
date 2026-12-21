@@ -13,6 +13,13 @@ class WorkMatchCandidate(BaseModel):
     match_reason: str  # "open_library_work_id" | "title_author"
 
 
+class ExistingEdition(BaseModel):
+    edition_id: int
+    work_id: int
+    title: str
+    cover_url: str | None = None
+
+
 class SuggestedGenre(BaseModel):
     code: str
     label: str
@@ -38,3 +45,6 @@ class LookupResult(BaseModel):
     open_library_work_id: str | None = None
     raw_metadata: dict
     candidate_work: WorkMatchCandidate | None = None
+    # Set when an edition with this ISBN is already in the library; the caller should
+    # stop and point at it instead of offering to add the book again.
+    existing_edition: ExistingEdition | None = None

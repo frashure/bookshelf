@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "../api/client";
 import { useCreateEdition, useCreateWishlistItem, useLookup, useWishlistItem } from "../api/hooks";
@@ -49,8 +49,10 @@ export default function AddBook() {
   const [linkDecision, setLinkDecision] = useState<"ask" | "link" | "new">("ask");
   const [form, setForm] = useState<FormState | null>(null);
 
+  const existingEdition = isConverting ? null : lookup.data?.existing_edition ?? null;
+
   useEffect(() => {
-    if (!isConverting && lookup.data) {
+    if (!isConverting && lookup.data && !lookup.data.existing_edition) {
       setForm({
         title: lookup.data.title,
         subtitle: lookup.data.subtitle ?? "",
@@ -169,7 +171,7 @@ export default function AddBook() {
     <div className="mx-auto max-w-xl space-y-6">
       <h1 className="text-xl font-semibold">{isConverting ? "Add to your library" : "Add a book"}</h1>
 
-      {!isConverting && !form && (
+      {!isConverting && !form && !existingEdition && (
         <div className="flex gap-2">
           <TabButton active={tab === "scan"} onClick={() => setTab("scan")}>
             Scan
@@ -180,9 +182,9 @@ export default function AddBook() {
         </div>
       )}
 
-      {!isConverting && !form && tab === "scan" && <BarcodeScanner onDetected={setActiveIsbn} />}
+      {!isConverting && !form && !existingEdition && tab === "scan" && <BarcodeScanner onDetected={setActiveIsbn} />}
 
-      {!isConverting && !form && tab === "manual" && (
+      {!isConverting && !form && !existingEdition && tab === "manual" && (
         <form onSubmit={handleManualSubmit} className="flex gap-2">
           <input
             value={manualIsbn}
@@ -206,7 +208,35 @@ export default function AddBook() {
         </p>
       )}
 
-      {form && activeSource && (
+      {existingEdition && (
+        <div className="flex gap-4 rounded-lg border border-amber-700/50 bg-amber-950/30 p-4 text-sm">
+          {existingEdition.cover_url && (
+            <img src={existingEdition.cover_url} alt="" className="h-20 w-14 shrink-0 rounded object-cover" />
+          )}
+          <div className="space-y-3">
+            <p className="text-stone-200">
+              <span className="font-semibold">{existingEdition.title}</span> is already in your library.
+            </p>
+            <div className="flex gap-2">
+              <Link
+                to={`/editions/${existingEdition.edition_id}`}
+                className="rounded-md bg-amber-600 px-3 py-1.5 font-medium text-stone-950 hover:bg-amber-500"
+              >
+                View book
+              </Link>
+              <button
+                type="button"
+                onClick={resetForm}
+                className="rounded-md bg-stone-800 px-3 py-1.5 text-stone-200 hover:bg-stone-700"
+              >
+                Scan another
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {form && activeSource && !existingEdition && (
         <div className="space-y-4">
           {activeSource.candidate_work && linkDecision === "ask" && (
             <WorkMatchConfirm

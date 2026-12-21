@@ -88,6 +88,8 @@ export function useCreateEdition() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["works"] });
       queryClient.invalidateQueries({ queryKey: ["wishlist"] });
+      // A cached lookup for this ISBN is now stale: it must report the new edition as a duplicate.
+      queryClient.invalidateQueries({ queryKey: ["lookup"] });
     },
   });
 }

@@ -128,6 +128,13 @@ export interface WorkMatchCandidate {
   match_reason: string;
 }
 
+export interface ExistingEdition {
+  edition_id: number;
+  work_id: number;
+  title: string;
+  cover_url?: string | null;
+}
+
 export interface LookupResult {
   isbn13?: string | null;
   isbn10?: string | null;
@@ -147,6 +154,7 @@ export interface LookupResult {
   open_library_work_id?: string | null;
   raw_metadata: unknown;
   candidate_work?: WorkMatchCandidate | null;
+  existing_edition?: ExistingEdition | null;
 }
 
 // Per-user wishlist entry: a denormalized snapshot, not tied to Work/Edition —
