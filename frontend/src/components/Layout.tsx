@@ -44,7 +44,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-stone-800 bg-stone-950/90 px-3 py-2 backdrop-blur md:hidden">
+        <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-stone-800 bg-stone-950/90 px-3 py-2 backdrop-blur-sm md:hidden">
           <Link to="/" className="shrink-0 text-base font-semibold tracking-tight">
             Bookshelf
           </Link>

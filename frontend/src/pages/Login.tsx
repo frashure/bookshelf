@@ -44,7 +44,7 @@ export default function Login() {
           autoComplete="username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-2 text-sm outline-none focus:border-amber-500"
+          className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-2 text-sm outline-hidden focus:border-amber-500"
           placeholder="Username"
         />
         <input
@@ -52,7 +52,7 @@ export default function Login() {
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-2 text-sm outline-none focus:border-amber-500"
+          className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-2 text-sm outline-hidden focus:border-amber-500"
           placeholder="Password"
         />
         {error && <p className="text-sm text-red-400">{error}</p>}

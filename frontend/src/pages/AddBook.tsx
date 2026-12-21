@@ -190,7 +190,7 @@ export default function AddBook() {
             value={manualIsbn}
             onChange={(e) => setManualIsbn(e.target.value)}
             placeholder="ISBN-10 or ISBN-13"
-            className="flex-1 rounded-md border border-stone-700 bg-stone-900 px-3 py-2 text-sm outline-none focus:border-amber-500"
+            className="flex-1 rounded-md border border-stone-700 bg-stone-900 px-3 py-2 text-sm outline-hidden focus:border-amber-500"
           />
           <button
             type="submit"
@@ -211,7 +211,7 @@ export default function AddBook() {
       {existingEdition && (
         <div className="flex gap-4 rounded-lg border border-amber-700/50 bg-amber-950/30 p-4 text-sm">
           {existingEdition.cover_url && (
-            <img src={existingEdition.cover_url} alt="" className="h-20 w-14 shrink-0 rounded object-cover" />
+            <img src={existingEdition.cover_url} alt="" className="h-20 w-14 shrink-0 rounded-sm object-cover" />
           )}
           <div className="space-y-3">
             <p className="text-stone-200">
@@ -248,7 +248,7 @@ export default function AddBook() {
 
           <div className="flex gap-4">
             {form.coverUrl && (
-              <img src={form.coverUrl} alt="" className="h-40 w-28 rounded object-cover" />
+              <img src={form.coverUrl} alt="" className="h-40 w-28 rounded-sm object-cover" />
             )}
             <div className="flex-1 space-y-2">
               <Field label="Title">

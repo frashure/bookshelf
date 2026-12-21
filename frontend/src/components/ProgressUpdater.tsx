@@ -67,7 +67,7 @@ export default function ProgressUpdater({ editionId, pageCount, activeLog }: Pro
             onKeyDown={(e) => {
               if (e.key === "Enter") e.currentTarget.blur();
             }}
-            className="w-20 rounded-md border border-stone-700 bg-stone-950 px-2 py-1 text-sm outline-none focus:border-amber-500"
+            className="w-20 rounded-md border border-stone-700 bg-stone-950 px-2 py-1 text-sm outline-hidden focus:border-amber-500"
           />
           <span className="text-xs text-stone-500">{pageCount ? `/ ${pageCount} pages` : "pages read"}</span>
         </div>

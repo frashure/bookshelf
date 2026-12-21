@@ -30,7 +30,7 @@ function WishlistRow({ item }: { item: WishlistItemRead }) {
   return (
     <li className="flex items-center gap-4 rounded-lg border border-stone-800 bg-stone-900 p-3">
       {item.cover_url && (
-        <img src={item.cover_url} alt="" className="h-16 w-11 shrink-0 rounded object-cover" />
+        <img src={item.cover_url} alt="" className="h-16 w-11 shrink-0 rounded-sm object-cover" />
       )}
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-stone-100">{item.title}</p>

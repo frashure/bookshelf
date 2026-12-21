@@ -35,7 +35,7 @@ function ReadingListRow({ item }: { item: ReadingListItem }) {
         className="flex items-center gap-4 rounded-lg border border-stone-800 bg-stone-900 p-3 hover:border-amber-600"
       >
         {edition.cover_url && (
-          <img src={edition.cover_url} alt="" className="h-16 w-11 shrink-0 rounded object-cover" />
+          <img src={edition.cover_url} alt="" className="h-16 w-11 shrink-0 rounded-sm object-cover" />
         )}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-stone-100">{work.title}</p>

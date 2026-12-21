@@ -15,7 +15,7 @@ export default function Genres() {
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder="Search genres…"
-        className="w-full max-w-sm rounded-md border border-stone-700 bg-stone-900 px-3 py-2 text-sm outline-none focus:border-amber-500"
+        className="w-full max-w-sm rounded-md border border-stone-700 bg-stone-900 px-3 py-2 text-sm outline-hidden focus:border-amber-500"
       />
       {isLoading ? (
         <p className="text-sm text-stone-500">Loading…</p>

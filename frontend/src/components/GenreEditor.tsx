@@ -59,7 +59,7 @@ export default function GenreEditor({ value, onChange }: GenreEditorProps) {
             }
           }}
           placeholder="Add a genre…"
-          className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm outline-none focus:border-amber-500"
+          className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm outline-hidden focus:border-amber-500"
         />
         {suggestions.length > 0 && (
           <ul className="absolute z-10 mt-1 w-full rounded-md border border-stone-700 bg-stone-900 shadow-lg">

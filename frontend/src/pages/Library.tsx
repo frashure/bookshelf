@@ -28,7 +28,7 @@ export default function Library() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search your library…"
-          className="w-full max-w-sm rounded-md border border-stone-700 bg-stone-900 px-3 py-2 text-sm outline-none focus:border-amber-500"
+          className="w-full max-w-sm rounded-md border border-stone-700 bg-stone-900 px-3 py-2 text-sm outline-hidden focus:border-amber-500"
         />
         <div className="flex gap-1 rounded-md bg-stone-900 p-1">
           <ViewToggleButton active={view === "grid"} onClick={() => changeView("grid")}>
