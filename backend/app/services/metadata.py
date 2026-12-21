@@ -44,7 +44,8 @@ def _category_from_entries(entries: list[bisac.BisacEntry]) -> BookCategory | No
 
 
 async def lookup_isbn(isbn: str) -> LookupResult | None:
-    """Google Books first, falling back to Open Library. Returns None if neither has it."""
+    """Google Books first, falling back to Open Library (for the whole record, or just
+    for genres/cover that Google lacks). Returns None if neither has it."""
     # Open Library's /isbn/{isbn}.json redirects to the canonical /books/OL...M.json
     # for that edition, so redirects must be followed.
     async with httpx.AsyncClient(follow_redirects=True) as client:
@@ -52,17 +53,24 @@ async def lookup_isbn(isbn: str) -> LookupResult | None:
             volume = await google_books.fetch_by_isbn(client, isbn)
         except httpx.HTTPError:
             volume = None
-        if volume:
-            return _normalize_google(volume, isbn)
+        google_result = _normalize_google(volume, isbn) if volume else None
+        if google_result and google_result.suggested_genres and google_result.cover_url:
+            return google_result
 
         try:
             edition_json = await open_library.fetch_edition_by_isbn(client, isbn)
+            fallback = await _normalize_open_library(client, edition_json, isbn) if edition_json else None
         except httpx.HTTPError:
-            edition_json = None
-        if edition_json:
-            return await _normalize_open_library(client, edition_json, isbn)
+            fallback = None
 
-    return None
+    if not google_result:
+        return fallback
+    if fallback:
+        if not google_result.suggested_genres:
+            google_result.suggested_genres = fallback.suggested_genres
+            google_result.category_guess = fallback.category_guess
+        google_result.cover_url = google_result.cover_url or fallback.cover_url
+    return google_result
 
 
 def _normalize_google(volume: dict, isbn: str) -> LookupResult:
@@ -140,7 +148,11 @@ async def _normalize_open_library(client: httpx.AsyncClient, edition_json: dict,
                 )
             )
 
-    covers = edition_json.get("covers") or []
+    # Same gap as authors: fall back to the Work's cover (possibly another edition's art)
+    # when this edition has none. Open Library uses -1 as an "empty" cover id.
+    covers = [c for c in edition_json.get("covers") or [] if c and c > 0] or [
+        c for c in (work_json or {}).get("covers") or [] if c and c > 0
+    ]
     cover_url = open_library.cover_url_for(covers[0]) if covers else None
 
     languages = edition_json.get("languages") or []
