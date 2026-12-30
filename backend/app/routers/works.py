@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.security import get_current_user
 from app.db.session import get_db
+from app.models.author import Author
 from app.models.edition import Edition
 from app.models.genre import Genre
 from app.models.reading_log import ReadingStatus
@@ -68,8 +69,16 @@ async def list_works(
     db: AsyncSession = Depends(get_db),
 ) -> list[WorkRead]:
     stmt = _work_query()
-    if search:
-        stmt = stmt.where(Work.title.ilike(f"%{search}%"))
+    # Every word must match the title or at least one author, so "hoyer blood" finds
+    # "Blood and Iron" by Katja Hoyer. `any()` (an EXISTS subquery) keeps each work's full
+    # author list intact and avoids duplicate rows.
+    for term in (search or "").split():
+        stmt = stmt.where(
+            or_(
+                Work.title.icontains(term, autoescape=True),
+                Work.authors.any(Author.name.icontains(term, autoescape=True)),
+            )
+        )
     if genre_id:
         stmt = stmt.join(Work.genres).where(Genre.id == genre_id)
     result = await db.execute(stmt)
