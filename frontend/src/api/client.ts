@@ -4,6 +4,7 @@ import type {
   EditionUpdatePayload,
   Genre,
   ImportSummary,
+  LibraryStats,
   LookupResult,
   ReadingListItem,
   ReadingLog,
@@ -112,6 +113,8 @@ export const api = {
   },
 
   listGenres: () => request<Genre[]>("/genres"),
+
+  getStats: () => request<LibraryStats>("/stats"),
 
   getReadingList: () => request<ReadingListItem[]>("/reading-list"),
 

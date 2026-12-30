@@ -4,7 +4,19 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
-from app.routers import auth, covers, editions, genres, library, lookup, reading, reading_list, wishlist, works
+from app.routers import (
+    auth,
+    covers,
+    editions,
+    genres,
+    library,
+    lookup,
+    reading,
+    reading_list,
+    stats,
+    wishlist,
+    works,
+)
 from app.startup import seed_users_and_backfill
 
 
@@ -35,6 +47,7 @@ app.include_router(reading.router)
 app.include_router(reading_list.router)
 app.include_router(wishlist.router)
 app.include_router(genres.router)
+app.include_router(stats.router)
 
 
 @app.get("/api/health")

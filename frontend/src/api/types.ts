@@ -250,3 +250,40 @@ export interface ImportSummary {
   covers_imported: number;
   problems: { title: string; message: string }[];
 }
+
+export interface StatsBreakdown {
+  name: string;
+  total: number;
+  read: number;
+}
+
+export interface StatsBookRef {
+  edition_id: number;
+  title: string;
+  pages: number;
+}
+
+export interface LibraryStats {
+  totals: {
+    books: number;
+    editions: number;
+    pages: number;
+    books_with_pages: number;
+    books_read: number;
+    pages_read: number;
+    currently_reading: number;
+    did_not_finish: number;
+    read_this_year: number;
+  };
+  by_heading: StatsBreakdown[];
+  by_genre: StatsBreakdown[];
+  by_category: StatsBreakdown[];
+  read_by_year: { year: number; count: number }[];
+  ratings: { average: number | null; count: number; distribution: { rating: number; count: number }[] };
+  top_authors: StatsBreakdown[];
+  formats: { name: string; count: number }[];
+  average_pages: number | null;
+  average_days_to_finish: number | null;
+  longest_read: StatsBookRef | null;
+  shortest_read: StatsBookRef | null;
+}

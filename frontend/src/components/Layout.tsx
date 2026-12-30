@@ -29,6 +29,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             <SidebarLink to="/genres">Browse by Genre</SidebarLink>
             <SidebarLink to="/reading">Current Reading</SidebarLink>
             <SidebarLink to="/wishlist">Wishlist</SidebarLink>
+            <SidebarLink to="/stats">Statistics</SidebarLink>
             <SidebarLink to="/backup">Import / Export</SidebarLink>
           </nav>
         </div>
@@ -124,6 +125,9 @@ function MobileMenu({ username, onLogout }: { username?: string; onLogout: () =>
       {open && (
         <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-lg border border-stone-800 bg-stone-900 shadow-xl">
           {username && <p className="border-b border-stone-800 px-4 py-2 text-xs text-stone-500">Signed in as {username}</p>}
+          <Link to="/stats" onClick={() => setOpen(false)} className={item}>
+            Statistics
+          </Link>
           <Link to="/backup" onClick={() => setOpen(false)} className={item}>
             Import / Export
           </Link>

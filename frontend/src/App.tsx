@@ -11,6 +11,7 @@ import Genres from "./pages/Genres";
 import Library from "./pages/Library";
 import Login from "./pages/Login";
 import ReadingList from "./pages/ReadingList";
+import Stats from "./pages/Stats";
 import Wishlist from "./pages/Wishlist";
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -48,6 +49,7 @@ export default function App() {
                   <Route path="/reading" element={<ReadingList />} />
                   <Route path="/wishlist" element={<Wishlist />} />
                   <Route path="/backup" element={<Backup />} />
+                  <Route path="/stats" element={<Stats />} />
                 </Routes>
               </Layout>
             </RequireAuth>

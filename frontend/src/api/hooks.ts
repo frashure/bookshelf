@@ -41,6 +41,10 @@ export function useLookup(isbn: string | null) {
   });
 }
 
+export function useStats() {
+  return useQuery({ queryKey: ["stats"], queryFn: api.getStats });
+}
+
 export function useGenres() {
   return useQuery({ queryKey: ["genres"], queryFn: api.listGenres });
 }
