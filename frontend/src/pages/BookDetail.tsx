@@ -2,8 +2,9 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { ApiError } from "../api/client";
-import { useDeleteEdition, useEdition, useUpdateEdition, useUpdateWork } from "../api/hooks";
+import { useDeleteEdition, useEdition, useUpdateEdition, useUpdateWork, useUploadCover } from "../api/hooks";
 import type { AuthorInput, BookCategory, EditionFormat } from "../api/types";
+import CoverEditor from "../components/CoverEditor";
 import EditionPicker from "../components/EditionPicker";
 import Field from "../components/Field";
 import GenreEditor from "../components/GenreEditor";
@@ -28,6 +29,7 @@ interface EditFormState {
   pageCount: string;
   format: EditionFormat;
   coverUrl: string;
+  coverFile: File | null;
   language: string;
 }
 
@@ -38,6 +40,7 @@ export default function BookDetail() {
   const { data: edition, isLoading } = useEdition(editionId);
   const updateWork = useUpdateWork(edition?.work.id ?? -1);
   const updateEdition = useUpdateEdition(editionId);
+  const uploadCover = useUploadCover();
   const deleteEdition = useDeleteEdition();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [editForm, setEditForm] = useState<EditFormState | null>(null);
@@ -64,6 +67,7 @@ export default function BookDetail() {
       pageCount: edition!.page_count?.toString() ?? "",
       format: edition!.format,
       coverUrl: edition!.cover_url ?? "",
+      coverFile: null,
       language: edition!.language ?? "",
     });
   }
@@ -83,22 +87,27 @@ export default function BookDetail() {
         published_date: editForm.publishedDate || undefined,
         page_count: editForm.pageCount ? Number(editForm.pageCount) : undefined,
         format: editForm.format,
-        cover_url: editForm.coverUrl || undefined,
+        // null (not undefined) so clearing the field actually removes the cover.
+        cover_url: editForm.coverUrl || null,
         language: editForm.language || undefined,
       }),
     ]);
+    // Uploaded after the edition PATCH: the server sets cover_url itself on upload.
+    if (editForm.coverFile) {
+      await uploadCover.mutateAsync({ editionId, file: editForm.coverFile });
+    }
     setEditForm(null);
   }
 
-  const saving = updateWork.isPending || updateEdition.isPending;
-  const saveError = updateWork.error ?? updateEdition.error;
+  const saving = updateWork.isPending || updateEdition.isPending || uploadCover.isPending;
+  const saveError = updateWork.error ?? updateEdition.error ?? uploadCover.error;
 
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-6 sm:flex-row">
-        {(editForm ? editForm.coverUrl : edition.cover_url) && (
+        {!editForm && edition.cover_url && (
           <img
-            src={editForm ? editForm.coverUrl : edition.cover_url!}
+            src={edition.cover_url}
             alt={edition.work.title}
             className="h-64 w-44 self-start rounded-lg object-cover shadow-lg"
           />
@@ -196,13 +205,13 @@ export default function BookDetail() {
                     ))}
                   </select>
                 </Field>
-                <Field label="Cover URL">
-                  <input
-                    value={editForm.coverUrl}
-                    onChange={(e) => setEditForm({ ...editForm, coverUrl: e.target.value })}
-                    className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
+                <div className="col-span-2">
+                  <CoverEditor
+                    coverUrl={editForm.coverUrl}
+                    coverFile={editForm.coverFile}
+                    onChange={({ coverUrl, coverFile }) => setEditForm({ ...editForm, coverUrl, coverFile })}
                   />
-                </Field>
+                </div>
                 <Field label="Language">
                   <input
                     value={editForm.language}

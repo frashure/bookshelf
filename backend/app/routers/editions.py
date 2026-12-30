@@ -6,9 +6,11 @@ from sqlalchemy.orm import selectinload
 from app.core.security import get_current_user
 from app.db.session import get_db
 from app.models.edition import Edition
+from app.models.edition_cover import EditionCover
 from app.models.user import User
 from app.models.wishlist_item import WishlistItem
 from app.models.work import Work
+from app.routers.covers import is_uploaded_cover
 from app.schemas.edition import EditionCreate, EditionRead, EditionUpdate
 from app.services.catalog import resolve_authors, resolve_genres
 
@@ -97,7 +99,15 @@ async def update_edition(
     edition = await db.get(Edition, edition_id)
     if edition is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Edition not found")
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    if "cover_url" in changes:
+        changes["cover_url"] = changes["cover_url"] or None  # "" clears the cover
+        # Pointing at an external URL (or clearing) supersedes any uploaded image.
+        if changes["cover_url"] != edition.cover_url and not is_uploaded_cover(edition_id, changes["cover_url"]):
+            uploaded = await db.get(EditionCover, edition_id)
+            if uploaded is not None:
+                await db.delete(uploaded)
+    for field, value in changes.items():
         setattr(edition, field, value)
     await db.commit()
     return await _get_edition_read(db, edition_id, current_user.id)

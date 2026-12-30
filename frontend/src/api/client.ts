@@ -25,10 +25,12 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  // FormData bodies need the browser to set the multipart Content-Type (with its boundary).
+  const isForm = options.body instanceof FormData;
   const res = await fetch(`${API_BASE}${path}`, {
     credentials: "include",
-    headers: { "Content-Type": "application/json", ...options.headers },
     ...options,
+    headers: isForm ? options.headers : { "Content-Type": "application/json", ...options.headers },
   });
 
   if (!res.ok) {
@@ -81,6 +83,11 @@ export const api = {
   updateEdition: (id: number, payload: EditionUpdatePayload) =>
     request<EditionDetail>(`/editions/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
   deleteEdition: (id: number) => request<void>(`/editions/${id}`, { method: "DELETE" }),
+  uploadCover: (id: number, file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return request<{ cover_url: string }>(`/editions/${id}/cover`, { method: "POST", body });
+  },
 
   listReadingLogs: (editionId: number) =>
     request<ReadingLog[]>(`/editions/${editionId}/reading-logs`),

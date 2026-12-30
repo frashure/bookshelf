@@ -115,6 +115,17 @@ export function useUpdateEdition(id: number) {
   });
 }
 
+export function useUploadCover() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ editionId, file }: { editionId: number; file: File }) => api.uploadCover(editionId, file),
+    onSuccess: (_data, { editionId }) => {
+      queryClient.invalidateQueries({ queryKey: ["editions", editionId] });
+      queryClient.invalidateQueries({ queryKey: ["works"] });
+    },
+  });
+}
+
 export function useDeleteEdition() {
   const queryClient = useQueryClient();
   return useMutation({

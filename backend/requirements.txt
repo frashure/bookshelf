@@ -9,3 +9,4 @@ httpx==0.29.0
 PyJWT==2.15.1
 bcrypt==5.1.0
 python-multipart==0.0.37
+pillow==13.0.0

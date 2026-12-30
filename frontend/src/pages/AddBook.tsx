@@ -2,9 +2,10 @@ import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "../api/client";
-import { useCreateEdition, useCreateWishlistItem, useLookup, useWishlistItem } from "../api/hooks";
+import { useCreateEdition, useCreateWishlistItem, useLookup, useUploadCover, useWishlistItem } from "../api/hooks";
 import type { AuthorInput, BookCategory, EditionFormat } from "../api/types";
 import BarcodeScanner from "../components/BarcodeScanner";
+import CoverEditor from "../components/CoverEditor";
 import Field from "../components/Field";
 import GenreEditor from "../components/GenreEditor";
 import WorkMatchConfirm from "../components/WorkMatchConfirm";
@@ -23,6 +24,7 @@ interface FormState {
   format: EditionFormat;
   category: BookCategory | null;
   coverUrl: string;
+  coverFile: File | null;
   language: string;
   authors: AuthorInput[];
   genreNames: string[];
@@ -44,6 +46,8 @@ export default function AddBook() {
   const lookup = useLookup(isConverting ? null : activeIsbn);
   const wishlistItem = useWishlistItem(isConverting ? wishlistItemId : NaN);
   const createEdition = useCreateEdition();
+  const uploadCover = useUploadCover();
+  const [coverUploadFailure, setCoverUploadFailure] = useState<{ editionId: number; message: string } | null>(null);
   const createWishlistItem = useCreateWishlistItem();
 
   const [linkDecision, setLinkDecision] = useState<"ask" | "link" | "new">("ask");
@@ -63,6 +67,7 @@ export default function AddBook() {
         format: lookup.data.format_guess,
         category: lookup.data.category_guess ?? null,
         coverUrl: lookup.data.cover_url ?? "",
+        coverFile: null,
         language: lookup.data.language ?? "",
         authors: lookup.data.authors,
         genreNames: lookup.data.suggested_genres.map((g) => g.label),
@@ -84,6 +89,7 @@ export default function AddBook() {
         format: item.format,
         category: item.category ?? null,
         coverUrl: item.cover_url ?? "",
+        coverFile: null,
         language: item.language ?? "",
         // Wishlist items only ever store author names, not bio/birth_date enrichment.
         authors: item.authors.map((name) => ({ name })),
@@ -137,6 +143,17 @@ export default function AddBook() {
       genre_names: form.genreNames,
       source_wishlist_item_id: isConverting ? wishlistItemId : undefined,
     });
+    if (form.coverFile) {
+      try {
+        await uploadCover.mutateAsync({ editionId: edition.id, file: form.coverFile });
+      } catch (err) {
+        // The book is saved by now, so stay here (re-saving would hit the duplicate check)
+        // and point at the new book instead of silently dropping the upload.
+        const message = err instanceof ApiError ? err.message : "Upload failed";
+        setCoverUploadFailure({ editionId: edition.id, message });
+        return;
+      }
+    }
     navigate(`/editions/${edition.id}`);
   }
 
@@ -247,9 +264,6 @@ export default function AddBook() {
           )}
 
           <div className="flex gap-4">
-            {form.coverUrl && (
-              <img src={form.coverUrl} alt="" className="h-40 w-28 rounded-sm object-cover" />
-            )}
             <div className="flex-1 space-y-2">
               <Field label="Title">
                 <input
@@ -350,6 +364,12 @@ export default function AddBook() {
             </Field>
           </div>
 
+          <CoverEditor
+            coverUrl={form.coverUrl}
+            coverFile={form.coverFile}
+            onChange={({ coverUrl, coverFile }) => setForm({ ...form, coverUrl, coverFile })}
+          />
+
           <Field label="Genres">
             <GenreEditor
               value={form.genreNames}
@@ -357,6 +377,15 @@ export default function AddBook() {
             />
           </Field>
 
+          {coverUploadFailure && (
+            <p className="text-sm text-red-400">
+              The book was saved, but the cover upload failed: {coverUploadFailure.message}.{" "}
+              <Link className="underline" to={`/editions/${coverUploadFailure.editionId}`}>
+                Open the book
+              </Link>{" "}
+              to try again.
+            </p>
+          )}
           {saveError && (
             <p className="text-sm text-red-400">
               {saveError instanceof ApiError ? saveError.message : "Could not save"}
