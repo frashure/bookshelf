@@ -37,7 +37,7 @@ async def upload_cover(edition_id: int, file: UploadFile, db: AsyncSession = Dep
     try:
         data = await run_in_threadpool(process_cover, raw)
     except InvalidCoverError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
 
     cover = await db.get(EditionCover, edition_id)
     if cover is None:

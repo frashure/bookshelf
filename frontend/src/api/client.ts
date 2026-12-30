@@ -3,6 +3,7 @@ import type {
   EditionDetail,
   EditionUpdatePayload,
   Genre,
+  ImportSummary,
   LookupResult,
   ReadingListItem,
   ReadingLog,
@@ -103,6 +104,12 @@ export const api = {
     }),
   deleteReadingLog: (editionId: number, logId: number) =>
     request<void>(`/editions/${editionId}/reading-logs/${logId}`, { method: "DELETE" }),
+
+  importLibrary: (file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return request<ImportSummary>("/library/import", { method: "POST", body });
+  },
 
   listGenres: () => request<Genre[]>("/genres"),
 

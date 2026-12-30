@@ -241,3 +241,12 @@ export interface WorkUpdatePayload {
   genre_names?: string[];
   category?: BookCategory | null;
 }
+
+export interface ImportSummary {
+  works_added: number;
+  works_matched: number;
+  editions_added: number;
+  editions_skipped: number;
+  covers_imported: number;
+  problems: { title: string; message: string }[];
+}

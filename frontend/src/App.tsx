@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from "./auth/AuthContext";
 import Layout from "./components/Layout";
 import AddBook from "./pages/AddBook";
 import BookDetail from "./pages/BookDetail";
+import Backup from "./pages/Backup";
 import GenreBooks from "./pages/GenreBooks";
 import Genres from "./pages/Genres";
 import Library from "./pages/Library";
@@ -46,6 +47,7 @@ export default function App() {
                   <Route path="/genres/:genreId" element={<GenreBooks />} />
                   <Route path="/reading" element={<ReadingList />} />
                   <Route path="/wishlist" element={<Wishlist />} />
+                  <Route path="/backup" element={<Backup />} />
                 </Routes>
               </Layout>
             </RequireAuth>

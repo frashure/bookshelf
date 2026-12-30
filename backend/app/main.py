@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
-from app.routers import auth, covers, editions, genres, lookup, reading, reading_list, wishlist, works
+from app.routers import auth, covers, editions, genres, library, lookup, reading, reading_list, wishlist, works
 from app.startup import seed_users_and_backfill
 
 
@@ -30,6 +30,7 @@ app.include_router(lookup.router)
 app.include_router(works.router)
 app.include_router(editions.router)
 app.include_router(covers.router)
+app.include_router(library.router)
 app.include_router(reading.router)
 app.include_router(reading_list.router)
 app.include_router(wishlist.router)

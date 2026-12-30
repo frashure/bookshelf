@@ -7,6 +7,18 @@ server {
     # Cover uploads (backend caps them at 10 MB); nginx defaults to 1 MB.
     client_max_body_size 10m;
 
+    # Library imports are whole-library zip files; every other endpoint keeps the small limit.
+    location = /api/library/import {
+        client_max_body_size 200m;
+        proxy_pass http://${BACKEND_HOST}:${BACKEND_PORT}/api/library/import;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_request_buffering off;
+        proxy_read_timeout 300s;
+    }
+
     location /api/ {
         proxy_pass http://${BACKEND_HOST}:${BACKEND_PORT}/api/;
         proxy_set_header Host $host;

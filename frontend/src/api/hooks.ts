@@ -126,6 +126,15 @@ export function useUploadCover() {
   });
 }
 
+export function useImportLibrary() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => api.importLibrary(file),
+    // An import can add works, genres and editions, so refresh everything.
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+}
+
 export function useDeleteEdition() {
   const queryClient = useQueryClient();
   return useMutation({
