@@ -12,6 +12,7 @@ from app.models.reading_log import ReadingStatus
 from app.models.user import User
 from app.models.work import Work
 from app.schemas.work import WorkRead, WorkUpdate
+from app.services import cover_store
 from app.services.catalog import resolve_authors, resolve_genres
 
 router = APIRouter(prefix="/api/works", tags=["works"], dependencies=[Depends(get_current_user)])
@@ -120,8 +121,10 @@ async def update_work(
 @router.delete("/{work_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_work(work_id: int, db: AsyncSession = Depends(get_db)) -> None:
     work = await _get_work_or_404(db, work_id)
+    cover_urls = [edition.cover_url for edition in work.editions]
     await db.delete(work)
     await db.commit()
+    await cover_store.remove_unused(db, *cover_urls)
 
 
 async def _get_work_or_404(db: AsyncSession, work_id: int) -> Work:

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "./client";
 import type {
@@ -13,6 +13,8 @@ export function useWorks(params?: { search?: string; genre_id?: number }) {
   return useQuery({
     queryKey: ["works", params ?? {}],
     queryFn: () => api.listWorks(params),
+    // Keep showing the last results while the next search loads, instead of flashing empty.
+    placeholderData: keepPreviousData,
   });
 }
 

@@ -7,6 +7,8 @@ from app.db.session import get_db
 from app.models.user import User
 from app.models.wishlist_item import WishlistItem
 from app.schemas.wishlist_item import WishlistItemCreate, WishlistItemRead
+from app.services import cover_store
+from app.services.cover_fetch import localize
 from app.services.work_matching import find_candidate_work
 
 router = APIRouter(prefix="/api/wishlist", tags=["wishlist"], dependencies=[Depends(get_current_user)])
@@ -43,7 +45,9 @@ async def create_wishlist_item(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> WishlistItem:
-    item = WishlistItem(user_id=current_user.id, **payload.model_dump())
+    fields = payload.model_dump()
+    fields["cover_url"] = await localize(payload.cover_url)
+    item = WishlistItem(user_id=current_user.id, **fields)
     db.add(item)
     await db.commit()
     await db.refresh(item)
@@ -57,6 +61,7 @@ async def delete_wishlist_item(
     item = await _get_owned_item_or_404(db, item_id, current_user.id)
     await db.delete(item)
     await db.commit()
+    await cover_store.remove_unused(db, item.cover_url)
 
 
 async def _get_owned_item_or_404(db: AsyncSession, item_id: int, user_id: int) -> WishlistItem:

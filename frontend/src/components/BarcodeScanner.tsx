@@ -49,7 +49,7 @@ export default function BarcodeScanner({ onDetected }: BarcodeScannerProps) {
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-stone-800 bg-black">
+    <div className="overflow-hidden rounded-lg border border-line bg-black">
       {error === "camera-access" ? (
         <p className="p-4 text-sm text-red-400">
           Could not access the camera. Check permissions and try again.
@@ -65,7 +65,7 @@ function InsecureContextHelp() {
   const isFirefox = navigator.userAgent.includes("Firefox");
 
   return (
-    <div className="space-y-3 rounded-lg border border-stone-800 bg-stone-900 p-4 text-sm text-stone-300">
+    <div className="space-y-3 card p-4 text-sm text-stone-300">
       <p>
         Camera scanning needs a secure connection, and this app runs over plain HTTP on your local
         network by design. You can still add books with "Enter ISBN" below, or enable scanning for

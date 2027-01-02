@@ -6,13 +6,14 @@ from sqlalchemy.orm import selectinload
 from app.core.security import get_current_user
 from app.db.session import get_db
 from app.models.edition import Edition
-from app.models.edition_cover import EditionCover
 from app.models.user import User
 from app.models.wishlist_item import WishlistItem
 from app.models.work import Work
-from app.routers.covers import is_uploaded_cover
+from app.routers.covers import set_cover_url
 from app.schemas.edition import EditionCreate, EditionRead, EditionUpdate
+from app.services import cover_store
 from app.services.catalog import resolve_authors, resolve_genres
+from app.services.cover_fetch import localize
 
 router = APIRouter(prefix="/api/editions", tags=["editions"], dependencies=[Depends(get_current_user)])
 
@@ -36,6 +37,8 @@ async def create_edition(
         existing = (await db.execute(existing_stmt)).scalar_one_or_none()
         if existing:
             raise HTTPException(status.HTTP_409_CONFLICT, "This edition is already in your library")
+
+    cover_url = await localize(payload.cover_url)
 
     if payload.link_to_work_id is not None:
         work = await db.get(Work, payload.link_to_work_id, options=[selectinload(Work.genres)])
@@ -66,19 +69,22 @@ async def create_edition(
         published_date=payload.published_date,
         page_count=payload.page_count,
         format=payload.format,
-        cover_url=payload.cover_url,
+        cover_url=cover_url,
         language=payload.language,
         metadata_source=payload.metadata_source,
         raw_metadata=payload.raw_metadata,
     )
     db.add(edition)
 
+    wishlist_cover_url = None
     if payload.source_wishlist_item_id is not None:
         wishlist_item = await db.get(WishlistItem, payload.source_wishlist_item_id)
         if wishlist_item is not None and wishlist_item.user_id == current_user.id:
+            wishlist_cover_url = wishlist_item.cover_url
             await db.delete(wishlist_item)
 
     await db.commit()
+    await cover_store.remove_unused(db, wishlist_cover_url)
     return await _get_edition_read(db, edition.id, current_user.id)
 
 
@@ -100,16 +106,12 @@ async def update_edition(
     if edition is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Edition not found")
     changes = payload.model_dump(exclude_unset=True)
+    cover_url = edition.cover_url
     if "cover_url" in changes:
-        changes["cover_url"] = changes["cover_url"] or None  # "" clears the cover
-        # Pointing at an external URL (or clearing) supersedes any uploaded image.
-        if changes["cover_url"] != edition.cover_url and not is_uploaded_cover(edition_id, changes["cover_url"]):
-            uploaded = await db.get(EditionCover, edition_id)
-            if uploaded is not None:
-                await db.delete(uploaded)
+        cover_url = await localize(changes.pop("cover_url") or None)  # "" clears the cover
     for field, value in changes.items():
         setattr(edition, field, value)
-    await db.commit()
+    await set_cover_url(db, edition, cover_url)  # commits
     return await _get_edition_read(db, edition_id, current_user.id)
 
 
@@ -118,7 +120,7 @@ async def delete_edition(edition_id: int, db: AsyncSession = Depends(get_db)) ->
     edition = await db.get(Edition, edition_id)
     if edition is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Edition not found")
-    work_id = edition.work_id
+    work_id, cover_url = edition.work_id, edition.cover_url
     await db.delete(edition)
     await db.flush()
 
@@ -130,6 +132,7 @@ async def delete_edition(edition_id: int, db: AsyncSession = Depends(get_db)) ->
             await db.delete(work)
 
     await db.commit()
+    await cover_store.remove_unused(db, cover_url)
 
 
 async def _get_edition_read(db: AsyncSession, edition_id: int, current_user_id: int) -> EditionRead:

@@ -7,7 +7,7 @@ A self-hosted personal book library. Scan or type an ISBN, and Bookshelf fills i
 - **Add books by ISBN** with a barcode scanner (camera) or by typing. Metadata comes from Google Books, with Open Library filling any gaps (cover, genres).
 - **Duplicate check:** looking up a book you already own tells you before you fill in a form.
 - **Genres** use BISAC subject headings, and you can browse the library by genre.
-- **Covers:** fetched automatically, or upload, replace or remove your own.
+- **Covers:** fetched automatically and stored on your server, or upload, replace or remove your own.
 - **Search** by title or author.
 - **Reading tracking:** status, dates, page progress, rating and review per user.
 - **Wishlist** that converts into a library book when you buy it.
@@ -97,15 +97,38 @@ Fresh installs don't need this.
 
 ## Backups and moving libraries
 
-Use **Import / Export** in the app for a library backup. The export is a zip containing `library.json` and the uploaded cover images. Importing merges: books already present (matched by ISBN, then Open Library id, then title and author) are skipped, and nothing is deleted or overwritten. Reading history and wishlists aren't included.
+Use **Import / Export** in the app for a library backup. The export is a zip containing `library.json` and the stored cover images. Importing merges: books already present (matched by ISBN, then Open Library id, then title and author) are skipped, and nothing is deleted or overwritten. Reading history and wishlists aren't included.
 
-For a full backup that includes users and reading history, dump the database:
+For a full backup that includes users and reading history, save both the database and the cover files. A database dump alone doesn't contain the covers:
 
 ```bash
 docker compose exec -T db pg_dump -U bookshelf bookshelf > bookshelf-backup.sql
+docker compose exec -T backend tar -C /data/covers -cf - . > bookshelf-covers.tar
 ```
 
+`docker compose down -v` deletes both volumes, and with them your library and covers.
+
 Imports of large libraries are held partly in memory. If you limit the backend container's memory, allow around 256 MB.
+
+## Cover storage
+
+Covers are kept as files in the `covers-data` volume, mounted at the path in `COVERS_DIR`. When a book or wishlist item is saved with a cover from another site, the backend downloads a copy, so browsing your library doesn't contact Google or Open Library. Covers that couldn't be downloaded keep their original link and are retried when the backend restarts.
+
+If you use your own compose file, give the backend both settings. Without `COVERS_DIR`, covers stay linked to their original site and uploads are refused:
+
+```yaml
+services:
+  backend:
+    environment:
+      COVERS_DIR: /data/covers
+    volumes:
+      - covers-data:/data/covers
+
+volumes:
+  covers-data:
+```
+
+Don't set `COVERS_DIR` without the volume: the files would be lost when the container is recreated.
 
 ## Updating a running install
 

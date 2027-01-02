@@ -28,12 +28,12 @@ const FORMAT_LABELS: Record<string, string> = {
 export default function Stats() {
   const { data, isLoading, isError } = useStats();
 
-  if (isLoading) return <p className="text-sm text-stone-500">Loading…</p>;
+  if (isLoading) return <p className="text-sm text-stone-400">Loading…</p>;
   if (isError || !data) return <p className="text-sm text-red-400">Couldn't load statistics.</p>;
   if (!data.totals.books) {
     return (
       <div className="space-y-3">
-        <h1 className="text-xl font-semibold">Statistics</h1>
+        <h1 className="page-title">Statistics</h1>
         <p className="text-sm text-stone-400">
           Nothing to count yet. <Link to="/add" className="text-amber-500 hover:underline">Add a book</Link> and your
           numbers will show up here.
@@ -49,7 +49,7 @@ export default function Stats() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-xl font-semibold">Statistics</h1>
+      <h1 className="page-title">Statistics</h1>
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Tile label="Books in library" value={fmt(t.books)} note={`${fmt(t.editions)} editions`} />
@@ -59,7 +59,7 @@ export default function Stats() {
       </section>
 
       <section className="space-y-2">
-        <div className="h-3 overflow-hidden rounded-full bg-stone-800" title={`${pctRead}% read`}>
+        <div className="h-3 overflow-hidden rounded-full bg-raised" title={`${pctRead}% read`}>
           <div className="h-full rounded-full bg-amber-500" style={{ width: `${pctRead}%` }} />
         </div>
         <p className="text-sm text-stone-400">
@@ -101,12 +101,12 @@ export default function Stats() {
 
 function Tile({ label, value, note, accent }: { label: string; value: string; note?: string; accent?: boolean }) {
   return (
-    <div className="rounded-xl border border-stone-800 bg-stone-900 p-4">
+    <div className="card p-4">
       <p className="text-xs tracking-wide text-stone-400 uppercase">{label}</p>
       <p className={`mt-1 text-3xl font-semibold tabular-nums ${accent ? "text-amber-500" : "text-stone-100"}`}>
         {value}
       </p>
-      {note && <p className="mt-1 text-xs text-stone-500">{note}</p>}
+      {note && <p className="mt-1 text-xs text-stone-400">{note}</p>}
     </div>
   );
 }
@@ -114,9 +114,9 @@ function Tile({ label, value, note, accent }: { label: string; value: string; no
 function Card({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <section className="space-y-3">
-      <h2 className="text-sm font-semibold text-stone-300">{title}</h2>
+      <h2 className="section-title">{title}</h2>
       {children}
-      {hint && <p className="text-xs text-stone-500">{hint}</p>}
+      {hint && <p className="text-xs text-stone-400">{hint}</p>}
     </section>
   );
 }
@@ -130,18 +130,18 @@ function BarList({ rows, max }: { rows: StatsBreakdown[]; max?: number }) {
         <li key={r.name} title={`${r.name}: ${r.read} read of ${r.total}`}>
           <div className="mb-1 flex justify-between gap-3 text-xs">
             <span className="truncate text-stone-300">{r.name}</span>
-            <span className="shrink-0 text-stone-500 tabular-nums">
+            <span className="shrink-0 text-stone-400 tabular-nums">
               {r.read}/{r.total}
             </span>
           </div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-stone-800">
+          <div className="h-2.5 overflow-hidden rounded-full bg-raised">
             <div className="h-full rounded-full bg-stone-600" style={{ width: `${(r.total / max) * 100}%` }}>
               <div className="h-full rounded-full bg-amber-500" style={{ width: `${(r.read / r.total) * 100}%` }} />
             </div>
           </div>
         </li>
       ))}
-      <li className="flex gap-4 pt-1 text-xs text-stone-500">
+      <li className="flex gap-4 pt-1 text-xs text-stone-400">
         <span>
           <span className="mr-1 inline-block h-2 w-2 rounded-full bg-amber-500" />
           read
@@ -191,7 +191,7 @@ function Donut({ data }: { data: LibraryStats }) {
           <li key={r.name} className="flex items-center gap-2">
             <span className="h-3 w-3 rounded-full" style={{ background: CATEGORY_COLORS[r.name] ?? "#78716c" }} />
             <span className="text-stone-300">{CATEGORY_LABELS[r.name] ?? r.name}</span>
-            <span className="text-stone-500 tabular-nums">
+            <span className="text-stone-400 tabular-nums">
               {r.total} ({Math.round((r.total / total) * 100)}%)
             </span>
           </li>
@@ -217,7 +217,7 @@ function Years({ rows }: { rows: { year: number; count: number }[] }) {
           <div key={y} className="flex h-full max-w-20 min-w-0 flex-1 flex-col justify-end gap-1 text-center" title={`${y}: ${n}`}>
             <span className="text-xs text-stone-400 tabular-nums">{n}</span>
             <div className="w-full rounded-t-sm bg-amber-500" style={{ height: `${Math.max((n / max) * 100, n ? 4 : 1)}%`, opacity: n ? 1 : 0.25 }} />
-            <span className="text-xs text-stone-500">{y}</span>
+            <span className="text-xs text-stone-400">{y}</span>
           </div>
         );
       })}
@@ -241,7 +241,7 @@ function Ratings({ ratings }: { ratings: LibraryStats["ratings"] }) {
           </div>
         ))}
       </div>
-      <div className="flex justify-between text-xs text-stone-500">
+      <div className="flex justify-between text-xs text-stone-400">
         <span>0.5★</span>
         <span>5★</span>
       </div>
@@ -258,9 +258,9 @@ function FormatBars({ rows }: { rows: { name: string; count: number }[] }) {
         <li key={r.name}>
           <div className="mb-1 flex justify-between text-xs">
             <span className="text-stone-300">{FORMAT_LABELS[r.name] ?? r.name}</span>
-            <span className="text-stone-500 tabular-nums">{r.count}</span>
+            <span className="text-stone-400 tabular-nums">{r.count}</span>
           </div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-stone-800">
+          <div className="h-2.5 overflow-hidden rounded-full bg-raised">
             <div className="h-full rounded-full bg-sky-400" style={{ width: `${(r.count / max) * 100}%` }} />
           </div>
         </li>
@@ -304,5 +304,5 @@ function Facts({ data }: { data: LibraryStats }) {
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-stone-500">{children}</p>;
+  return <p className="text-sm text-stone-400">{children}</p>;
 }

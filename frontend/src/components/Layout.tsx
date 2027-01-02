@@ -1,94 +1,140 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
+import Icon, { type IconName } from "./Icon";
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { logout, user } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+
+  // New pages start at the top; on back/forward the browser restores the old position itself.
+  useEffect(() => {
+    if (navigationType !== "POP") window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
 
   const handleLogout = () => logout().then(() => navigate("/login"));
 
   return (
-    <div className="min-h-screen bg-stone-950 text-stone-100 md:flex">
-      <aside className="hidden md:flex md:w-56 md:shrink-0 md:flex-col md:justify-between md:border-r md:border-stone-800 md:px-4 md:py-6">
+    <div className="min-h-screen md:flex">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col justify-between overflow-y-auto border-r border-line px-4 py-6 md:flex">
         <div className="space-y-6">
-          <Link to="/" className="block text-lg font-semibold tracking-tight">
-            Bookshelf
-          </Link>
-          <Link
-            to="/add"
-            className="block rounded-md bg-amber-600 px-3 py-2 text-center text-sm font-medium text-stone-950 hover:bg-amber-500"
-          >
+          <Brand />
+          <Link to="/add" className="btn btn-primary w-full">
+            <Icon name="plus" className="h-4 w-4" />
             Add book
           </Link>
-          <nav className="space-y-1">
-            <SidebarLink to="/" end>
-              Home
+          <nav aria-label="Primary" className="space-y-1">
+            <SidebarLink to="/" end icon="home">
+              Library
             </SidebarLink>
-            <SidebarLink to="/genres">Browse by Genre</SidebarLink>
-            <SidebarLink to="/reading">Current Reading</SidebarLink>
-            <SidebarLink to="/wishlist">Wishlist</SidebarLink>
-            <SidebarLink to="/stats">Statistics</SidebarLink>
-            <SidebarLink to="/backup">Import / Export</SidebarLink>
+            <SidebarLink to="/genres" icon="genres">
+              Genres
+            </SidebarLink>
+            <SidebarLink to="/reading" icon="reading">
+              Reading
+            </SidebarLink>
+            <SidebarLink to="/wishlist" icon="wishlist">
+              Wishlist
+            </SidebarLink>
+            <SidebarLink to="/stats" icon="stats">
+              Statistics
+            </SidebarLink>
+            <SidebarLink to="/backup" icon="transfer">
+              Import / Export
+            </SidebarLink>
           </nav>
         </div>
-        <div className="space-y-2">
-          {user && <p className="text-xs text-stone-500">Signed in as {user.username}</p>}
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="text-left text-sm text-stone-400 hover:text-stone-200"
-          >
+        <div className="flex items-center justify-between gap-2 border-t border-line pt-4">
+          {user && <p className="truncate pl-3 text-sm text-stone-400">{user.username}</p>}
+          <button type="button" onClick={handleLogout} className="btn btn-ghost px-3">
+            <Icon name="logout" className="h-4 w-4" />
             Log out
           </button>
         </div>
       </aside>
 
-      <div className="flex flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-800 bg-stone-950/90 px-4 py-3 backdrop-blur-sm md:hidden">
-          <Link to="/" className="text-lg font-semibold tracking-tight">
-            Bookshelf
-          </Link>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-canvas/85 px-4 py-2.5 backdrop-blur-md md:hidden">
+          <Brand />
           <MobileMenu username={user?.username} onLogout={handleLogout} />
         </header>
 
-        <main className="flex-1 px-4 pt-6 pb-28 md:mx-auto md:pb-6 md:w-full md:max-w-5xl">{children}</main>
+        <main className="flex-1 px-4 pt-6 pb-28 md:mx-auto md:w-full md:max-w-6xl md:px-8 md:py-8">
+          {/* Keyed by path: replays the entrance and resets page state between two books. */}
+          <div key={pathname} className="page-enter">
+            {children}
+          </div>
+        </main>
       </div>
 
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 items-end border-t border-stone-800 bg-stone-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 items-end border-t border-line bg-canvas/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
       >
-        <TabLink to="/" end label="Home" icon="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" />
-        <TabLink to="/genres" label="Genres" icon="M4 6h16M4 12h16M4 18h10" />
-        <Link to="/add" aria-label="Add book" className="flex flex-col items-center gap-1 pb-2 text-xs font-medium text-amber-500">
-          <span className="-mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-amber-600 text-stone-950 shadow-lg shadow-black/50">
-            <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
+        <TabLink to="/" end label="Library" icon="home" />
+        <TabLink to="/genres" label="Genres" icon="genres" />
+        <Link
+          to="/add"
+          aria-label="Add book"
+          className="flex flex-col items-center gap-1 pb-2 text-xs font-medium text-stone-300"
+        >
+          <span className="-mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-amber-500 text-stone-950 shadow-lg ring-4 shadow-black/50 ring-canvas">
+            <Icon name="plus" className="h-7 w-7" />
           </span>
           Add
         </Link>
-        <TabLink to="/reading" label="Reading" icon="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5V19.5" />
-        <TabLink to="/wishlist" label="Wishlist" icon="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" />
+        <TabLink to="/reading" label="Reading" icon="reading" />
+        <TabLink to="/wishlist" label="Wishlist" icon="wishlist" />
       </nav>
     </div>
   );
 }
 
-function TabLink({ to, end, label, icon }: { to: string; end?: boolean; label: string; icon: string }) {
+function Brand() {
+  return (
+    <Link to="/" className="flex items-center gap-2 font-display text-xl font-semibold tracking-tight md:px-3">
+      <Icon name="logo" className="h-5 w-5 text-amber-500" />
+      Bookshelf
+    </Link>
+  );
+}
+
+interface NavItemProps {
+  to: string;
+  end?: boolean;
+  icon: IconName;
+}
+
+function SidebarLink({ to, end, icon, children }: NavItemProps & { children: ReactNode }) {
   return (
     <NavLink
       to={to}
       end={end}
       className={({ isActive }) =>
-        `flex flex-col items-center gap-1 py-2 text-xs ${isActive ? "text-amber-500" : "text-stone-400"}`
+        `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+          isActive ? "bg-amber-500/12 text-amber-400" : "text-stone-400 hover:bg-white/6 hover:text-stone-100"
+        }`
       }
     >
-      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d={icon} />
-      </svg>
+      <Icon name={icon} />
+      {children}
+    </NavLink>
+  );
+}
+
+function TabLink({ to, end, label, icon }: NavItemProps & { label: string }) {
+  return (
+    <NavLink
+      to={to}
+      end={end}
+      className={({ isActive }) =>
+        `flex flex-col items-center gap-1 py-2 text-xs transition-colors ${isActive ? "text-amber-400" : "text-stone-400"}`
+      }
+    >
+      <Icon name={icon} className="h-6 w-6" />
       {label}
     </NavLink>
   );
@@ -100,14 +146,21 @@ function MobileMenu({ username, onLogout }: { username?: string; onLogout: () =>
 
   useEffect(() => {
     if (!open) return;
-    const close = (e: Event) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    const closeOutside = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
+    const closeOnEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
   }, [open]);
 
-  const item = "block w-full px-4 py-3 text-left text-sm text-stone-200 hover:bg-stone-800";
+  const item = "flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-stone-200 hover:bg-white/8";
 
   return (
     <div ref={ref} className="relative">
@@ -116,42 +169,29 @@ function MobileMenu({ username, onLogout }: { username?: string; onLogout: () =>
         aria-label="Menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-10 w-10 items-center justify-center rounded-md text-stone-300 hover:bg-stone-900"
+        className="flex h-10 w-10 items-center justify-center rounded-lg text-stone-300 hover:bg-white/8"
       >
-        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-          <path d="M4 7h16M4 12h16M4 17h16" />
-        </svg>
+        <Icon name={open ? "close" : "menu"} className="h-6 w-6" />
       </button>
       {open && (
-        <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-lg border border-stone-800 bg-stone-900 shadow-xl">
-          {username && <p className="border-b border-stone-800 px-4 py-2 text-xs text-stone-500">Signed in as {username}</p>}
+        <div className="page-enter absolute right-0 mt-2 w-60 overflow-hidden rounded-xl border border-line bg-raised shadow-2xl">
+          {username && (
+            <p className="border-b border-white/8 px-4 py-2.5 text-xs text-stone-400">Signed in as {username}</p>
+          )}
           <Link to="/stats" onClick={() => setOpen(false)} className={item}>
+            <Icon name="stats" />
             Statistics
           </Link>
           <Link to="/backup" onClick={() => setOpen(false)} className={item}>
+            <Icon name="transfer" />
             Import / Export
           </Link>
           <button type="button" onClick={onLogout} className={item}>
+            <Icon name="logout" />
             Log out
           </button>
         </div>
       )}
     </div>
-  );
-}
-
-function SidebarLink({ to, end, children }: { to: string; end?: boolean; children: ReactNode }) {
-  return (
-    <NavLink
-      to={to}
-      end={end}
-      className={({ isActive }) =>
-        `block rounded-md px-3 py-2 text-sm ${
-          isActive ? "bg-stone-800 text-stone-100" : "text-stone-400 hover:bg-stone-900 hover:text-stone-200"
-        }`
-      }
-    >
-      {children}
-    </NavLink>
   );
 }

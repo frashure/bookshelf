@@ -1,10 +1,18 @@
 import type { ReactNode } from "react";
 
-export default function Field({ label, children }: { label: string; children: ReactNode }) {
+interface FieldProps {
+  label: string;
+  /** For composite controls. A <label> around several buttons sends stray clicks to the first one. */
+  group?: boolean;
+  children: ReactNode;
+}
+
+export default function Field({ label, group, children }: FieldProps) {
+  const Wrapper = group ? "div" : "label";
   return (
-    <label className="block space-y-1">
-      <span className="text-xs font-medium uppercase tracking-wide text-stone-500">{label}</span>
+    <Wrapper className="block space-y-1.5">
+      <span className="eyebrow block">{label}</span>
       {children}
-    </label>
+    </Wrapper>
   );
 }

@@ -19,7 +19,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 
   if (status === "loading") {
     return (
-      <div className="flex h-screen items-center justify-center bg-stone-950 text-stone-400">
+      <div className="flex h-screen items-center justify-center text-stone-400">
         Loading…
       </div>
     );

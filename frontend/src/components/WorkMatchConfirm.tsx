@@ -15,14 +15,14 @@ export default function WorkMatchConfirm({ candidateTitle, onLink, onCreateNew }
         <button
           type="button"
           onClick={onLink}
-          className="rounded-md bg-amber-600 px-3 py-1.5 font-medium text-stone-950 hover:bg-amber-500"
+          className="btn btn-primary"
         >
           Link to existing book
         </button>
         <button
           type="button"
           onClick={onCreateNew}
-          className="rounded-md bg-stone-800 px-3 py-1.5 text-stone-200 hover:bg-stone-700"
+          className="btn btn-secondary"
         >
           Create separate entry
         </button>

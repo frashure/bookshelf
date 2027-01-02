@@ -2,63 +2,79 @@ import { useEffect, useState } from "react";
 
 import { useCreateReadingLog, useUpdateReadingLog } from "../api/hooks";
 import type { ReadingLog } from "../api/types";
+import { today } from "../lib/display";
+import { READING_STATUS_LABEL } from "../lib/readingStatus";
+import Icon from "./Icon";
+import ProgressBar from "./ProgressBar";
 
 interface ProgressUpdaterProps {
   editionId: number;
   pageCount?: number | null;
   activeLog: ReadingLog | null;
+  /** Already finished at least once, so starting again is a re-read. */
+  hasFinished?: boolean;
 }
 
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-export default function ProgressUpdater({ editionId, pageCount, activeLog }: ProgressUpdaterProps) {
+export default function ProgressUpdater({ editionId, pageCount, activeLog, hasFinished }: ProgressUpdaterProps) {
   const createLog = useCreateReadingLog(editionId);
   const updateLog = useUpdateReadingLog(editionId);
   const [page, setPage] = useState(activeLog?.current_page ?? 0);
+  const pending = createLog.isPending || updateLog.isPending;
+  const failed = (createLog.isError || updateLog.isError) && (
+    <p className="text-sm text-red-400">Couldn’t save that. Try again.</p>
+  );
 
   useEffect(() => {
     setPage(activeLog?.current_page ?? 0);
   }, [activeLog?.id, activeLog?.current_page]);
 
-  if (!activeLog) {
+  if (!activeLog || activeLog.status !== "reading") {
+    const save = (payload: Partial<ReadingLog>) =>
+      activeLog ? updateLog.mutate({ logId: activeLog.id, payload }) : createLog.mutate(payload);
+
     return (
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => createLog.mutate({ status: "reading", started_at: today() })}
-          className="rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-500"
-        >
-          Start reading
-        </button>
-        <button
-          type="button"
-          onClick={() => createLog.mutate({ status: "finished", finished_at: today() })}
-          className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-emerald-500"
-        >
-          Mark as read
-        </button>
+      <div className="space-y-3">
+        {activeLog && <p className="text-sm text-stone-300">{READING_STATUS_LABEL[activeLog.status]}</p>}
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => save({ status: "reading", started_at: today() })}
+            className={`btn ${hasFinished ? "btn-secondary" : "btn-primary"}`}
+          >
+            <Icon name="reading" className="h-4 w-4" />
+            {hasFinished ? "Read again" : "Start reading"}
+          </button>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => save({ status: "finished", finished_at: today() })}
+            className="btn btn-secondary"
+          >
+            <Icon name="check" className="h-4 w-4" />
+            Mark as read
+          </button>
+        </div>
+        {failed}
       </div>
     );
   }
 
   const commitPage = () => {
-    updateLog.mutate({ logId: activeLog.id, payload: { current_page: page } });
+    if (page !== (activeLog.current_page ?? 0)) {
+      updateLog.mutate({ logId: activeLog.id, payload: { current_page: page } });
+    }
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-stone-800 bg-stone-900 p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-medium capitalize text-stone-200">
-          {activeLog.status.replace("_", " ")}
-        </span>
-      </div>
-
-      {activeLog.status === "reading" ? (
-        <div className="flex items-center gap-2">
+    <div className="max-w-md space-y-4 rounded-xl bg-black/30 p-4 ring-1 ring-white/10">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm font-medium text-stone-100">Currently reading</span>
+        <label className="flex items-center gap-2 text-sm text-stone-300">
+          Page
           <input
             type="number"
+            inputMode="numeric"
             min={0}
             max={pageCount ?? undefined}
             value={page}
@@ -67,62 +83,36 @@ export default function ProgressUpdater({ editionId, pageCount, activeLog }: Pro
             onKeyDown={(e) => {
               if (e.key === "Enter") e.currentTarget.blur();
             }}
-            className="w-20 rounded-md border border-stone-700 bg-stone-950 px-2 py-1 text-sm outline-hidden focus:border-amber-500"
+            className="input w-20 py-1 text-right tabular-nums"
           />
-          <span className="text-xs text-stone-500">{pageCount ? `/ ${pageCount} pages` : "pages read"}</span>
-        </div>
-      ) : null}
-
-      <div className="flex gap-2">
-        {activeLog.status === "want_to_read" && (
-          <>
-            <button
-              type="button"
-              onClick={() =>
-                updateLog.mutate({ logId: activeLog.id, payload: { status: "reading", started_at: today() } })
-              }
-              className="rounded-md bg-amber-600 px-3 py-1.5 text-sm font-medium text-stone-950 hover:bg-amber-500"
-            >
-              Start reading
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                updateLog.mutate({
-                  logId: activeLog.id,
-                  payload: { status: "finished", finished_at: today() },
-                })
-              }
-              className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-stone-950 hover:bg-emerald-500"
-            >
-              Mark as read
-            </button>
-          </>
-        )}
-        {activeLog.status === "reading" && (
-          <>
-            <button
-              type="button"
-              onClick={() =>
-                updateLog.mutate({
-                  logId: activeLog.id,
-                  payload: { status: "finished", finished_at: today() },
-                })
-              }
-              className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-stone-950 hover:bg-emerald-500"
-            >
-              Mark finished
-            </button>
-            <button
-              type="button"
-              onClick={() => updateLog.mutate({ logId: activeLog.id, payload: { status: "dnf" } })}
-              className="rounded-md bg-stone-700 px-3 py-1.5 text-sm text-stone-200 hover:bg-stone-600"
-            >
-              Did not finish
-            </button>
-          </>
-        )}
+          {pageCount ? `of ${pageCount}` : null}
+        </label>
       </div>
+
+      {pageCount ? <ProgressBar current={page} total={pageCount} /> : null}
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() =>
+            updateLog.mutate({ logId: activeLog.id, payload: { status: "finished", finished_at: today() } })
+          }
+          className="btn btn-primary"
+        >
+          <Icon name="check" className="h-4 w-4" />
+          Mark finished
+        </button>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => updateLog.mutate({ logId: activeLog.id, payload: { status: "dnf" } })}
+          className="btn btn-ghost"
+        >
+          Did not finish
+        </button>
+      </div>
+      {failed}
     </div>
   );
 }

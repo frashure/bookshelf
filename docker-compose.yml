@@ -26,7 +26,11 @@ services:
       INITIAL_USERS: ${INITIAL_USERS:-}
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
       GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
+      # Set together with the covers-data volume below; covers are only stored when it is.
+      COVERS_DIR: /data/covers
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:8080"]}
+    volumes:
+      - covers-data:/data/covers
     ports:
       - "8000:8000"
 
@@ -43,3 +47,4 @@ services:
 
 volumes:
   db-data:
+  covers-data:

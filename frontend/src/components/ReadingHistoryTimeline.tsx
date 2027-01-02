@@ -1,5 +1,7 @@
 import { useDeleteReadingLog, useUpdateReadingLog } from "../api/hooks";
 import type { ReadingLog } from "../api/types";
+import { formatDate } from "../lib/display";
+import { READING_STATUS_LABEL } from "../lib/readingStatus";
 import StarRating from "./StarRating";
 
 interface ReadingHistoryTimelineProps {
@@ -12,7 +14,7 @@ export default function ReadingHistoryTimeline({ editionId, logs }: ReadingHisto
   const deleteLog = useDeleteReadingLog(editionId);
 
   if (!logs.length) {
-    return <p className="text-sm text-stone-500">No reading history yet.</p>;
+    return <p className="text-sm text-stone-400">No reading history yet.</p>;
   }
 
   const sorted = [...logs].sort((a, b) => (b.started_at ?? "").localeCompare(a.started_at ?? ""));
@@ -20,11 +22,11 @@ export default function ReadingHistoryTimeline({ editionId, logs }: ReadingHisto
   return (
     <ul className="space-y-4">
       {sorted.map((log) => (
-        <li key={log.id} className="rounded-lg border border-stone-800 bg-stone-900 p-4">
+        <li key={log.id} className="card p-4">
           <div className="flex items-center justify-between text-sm text-stone-400">
-            <span className="capitalize">{log.status.replace("_", " ")}</span>
+            <span className="font-medium text-stone-100">{READING_STATUS_LABEL[log.status]}</span>
             <span>
-              {log.started_at ?? "—"} → {log.finished_at ?? "—"}
+              {[log.started_at, log.finished_at].map((d) => d && formatDate(d)).filter(Boolean).join(" → ")}
             </span>
           </div>
           <div className="mt-2">
@@ -36,18 +38,19 @@ export default function ReadingHistoryTimeline({ editionId, logs }: ReadingHisto
           <textarea
             defaultValue={log.review ?? ""}
             placeholder="Write a review…"
+            aria-label="Review"
             onBlur={(e) => {
               if (e.target.value !== (log.review ?? "")) {
                 updateLog.mutate({ logId: log.id, payload: { review: e.target.value } });
               }
             }}
             rows={2}
-            className="mt-2 w-full resize-none rounded-md border border-stone-700 bg-stone-950 px-3 py-2 text-sm outline-hidden focus:border-amber-500"
+            className="input mt-2 resize-none"
           />
           <button
             type="button"
             onClick={() => deleteLog.mutate(log.id)}
-            className="mt-2 text-xs text-stone-500 hover:text-red-400"
+            className="mt-2 text-xs text-stone-400 hover:text-red-400"
           >
             Delete entry
           </button>

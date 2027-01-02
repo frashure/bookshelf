@@ -15,7 +15,6 @@ from app.models.edition import Edition
 from app.models.edition_cover import EditionCover
 from app.models.genre import Genre
 from app.models.work import Work
-from app.routers.covers import cover_path, is_uploaded_cover
 from app.schemas.author import AuthorInput
 from app.schemas.library import (
     FORMAT_MARKER,
@@ -28,16 +27,15 @@ from app.schemas.library import (
     LibraryGenre,
     LibraryWork,
 )
-from app.services import bisac
+from app.services import bisac, cover_store
 from app.services.catalog import resolve_authors
-from app.services.covers import MAX_UPLOAD_BYTES
+from app.services.covers import MAX_UPLOAD_BYTES, InvalidCoverError, process_cover
 from app.services.work_matching import find_candidate_work, find_existing_edition
 
 MANIFEST_NAME = "library.json"
 COVERS_DIR = "covers/"
 MAX_MANIFEST_BYTES = 64 * 1024 * 1024
 MAX_ARCHIVE_ENTRIES = 20_000
-_COVER_MIME = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
 
 
 class InvalidLibraryFile(ValueError):
@@ -49,7 +47,7 @@ class InvalidLibraryFile(ValueError):
 
 async def write_export(db: AsyncSession, target: IO[bytes]) -> int:
     """Write the whole shared library (no per-user data) as a zip: library.json plus one
-    image file per uploaded cover. Covers are fetched one at a time so the images are
+    image file per stored cover. Covers are read one at a time so the images are
     never all in memory together. Returns the number of works exported."""
     stmt = (
         select(Work)
@@ -64,12 +62,17 @@ async def write_export(db: AsyncSession, target: IO[bytes]) -> int:
             editions: list[LibraryEdition] = []
             for edition in sorted(work.editions, key=lambda e: e.id):
                 cover_file = None
-                data = (
-                    await db.execute(select(EditionCover.data).where(EditionCover.edition_id == edition.id))
-                ).scalar_one_or_none()
-                if data is not None:
-                    cover_file = f"{COVERS_DIR}{edition.id}.jpg"
-                    archive.writestr(cover_file, data, compress_type=zipfile.ZIP_STORED)  # already compressed
+                if path := cover_store.path_for_url(edition.cover_url):
+                    cover_file = f"{COVERS_DIR}{path.name}"
+                    if cover_file not in archive.NameToInfo:  # editions can share a cover
+                        archive.write(path, cover_file, compress_type=zipfile.ZIP_STORED)  # already compressed
+                elif (edition.cover_url or "").startswith("/api/editions/"):  # not moved to files yet
+                    data = (
+                        await db.execute(select(EditionCover.data).where(EditionCover.edition_id == edition.id))
+                    ).scalar_one_or_none()
+                    if data is not None:
+                        cover_file = f"{COVERS_DIR}{edition.id}.jpg"
+                        archive.writestr(cover_file, data, compress_type=zipfile.ZIP_STORED)
                 editions.append(
                     LibraryEdition(
                         isbn13=edition.isbn13,
@@ -78,7 +81,7 @@ async def write_export(db: AsyncSession, target: IO[bytes]) -> int:
                         published_date=edition.published_date,
                         page_count=edition.page_count,
                         format=edition.format,
-                        cover_url=None if is_uploaded_cover(edition.id, edition.cover_url) else edition.cover_url,
+                        cover_url=None if (edition.cover_url or "").startswith("/api/") else edition.cover_url,
                         cover_file=cover_file,
                         language=edition.language,
                         metadata_source=edition.metadata_source,
@@ -166,6 +169,8 @@ async def import_library(db: AsyncSession, archive: zipfile.ZipFile, raw_works: 
         for key, value in counts.items():
             setattr(summary, key, getattr(summary, key) + value)
     await db.commit()
+    if cover_store.directory() is None and any(name.startswith(COVERS_DIR) for name in archive.namelist()):
+        summary.problems.append(ImportProblem(title="Covers", message=str(cover_store.StoreUnavailableError())))
     return summary
 
 
@@ -239,18 +244,16 @@ async def _import_work(db: AsyncSession, archive: zipfile.ZipFile, work: Library
         await db.flush()
         counts["editions_added"] += 1
 
-        if edition.cover_file:
+        if edition.cover_file and cover_store.directory() is not None:
             cover = await run_in_threadpool(_read_cover, archive, edition.cover_file)
             if cover is not None:
-                data, content_type = cover
-                db.add(EditionCover(edition_id=row.id, content_type=content_type, data=data))
-                row.cover_url = cover_path(row.id)
+                row.cover_url = await run_in_threadpool(cover_store.save, cover)
                 counts["covers_imported"] += 1
     return counts
 
 
-def _read_cover(archive: zipfile.ZipFile, name: str) -> tuple[bytes, str] | None:
-    """Return (bytes, content-type) for a cover file in the archive, or None if it's
+def _read_cover(archive: zipfile.ZipFile, name: str) -> bytes | None:
+    """Return the JPEG bytes of a cover file in the archive, or None if it's
     missing or isn't a genuine, reasonably sized image."""
     if not name.startswith(COVERS_DIR) or ".." in name:
         return None
@@ -263,11 +266,13 @@ def _read_cover(archive: zipfile.ZipFile, name: str) -> tuple[bytes, str] | None
         return None
     try:
         with Image.open(io.BytesIO(data)) as image:
-            mime = _COVER_MIME.get(image.format or "")
+            is_jpeg = image.format == "JPEG"
             image.verify()
-    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError, ValueError):
+        return data if is_jpeg else process_cover(data)
+    except (
+        InvalidCoverError, UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError, ValueError
+    ):
         return None
-    return (data, mime) if mime else None
 
 
 async def _resolve_genres(db: AsyncSession, genres: list[LibraryGenre]) -> list[Genre]:

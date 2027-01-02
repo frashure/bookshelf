@@ -38,9 +38,9 @@ export default function CoverEditor({ coverUrl, coverFile, onChange }: CoverEdit
 
   return (
     <div className="space-y-1">
-      <span className="text-xs font-medium uppercase tracking-wide text-stone-500">Cover</span>
+      <span className="eyebrow">Cover</span>
       <div className="flex gap-4">
-        <div className="flex h-40 w-28 shrink-0 items-center justify-center overflow-hidden rounded bg-stone-800 text-xs text-stone-500">
+        <div className="flex h-40 w-28 shrink-0 items-center justify-center overflow-hidden rounded bg-raised text-xs text-stone-400">
           {preview ? (
             <img src={preview} alt="Cover preview" className="h-full w-full object-cover" />
           ) : (
@@ -62,7 +62,7 @@ export default function CoverEditor({ coverUrl, coverFile, onChange }: CoverEdit
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="rounded-md bg-stone-800 px-3 py-1.5 text-sm text-stone-200 hover:bg-stone-700"
+              className="btn btn-secondary"
             >
               Upload image
             </button>
@@ -73,14 +73,14 @@ export default function CoverEditor({ coverUrl, coverFile, onChange }: CoverEdit
                   setError(null);
                   onChange({ coverUrl: "", coverFile: null });
                 }}
-                className="rounded-md bg-stone-800 px-3 py-1.5 text-sm text-stone-200 hover:bg-stone-700"
+                className="btn btn-secondary"
               >
                 Remove cover
               </button>
             )}
           </div>
           {coverFile && (
-            <p className="text-xs text-stone-500">{coverFile.name} will be uploaded when you save.</p>
+            <p className="text-xs text-stone-400">{coverFile.name} will be uploaded when you save.</p>
           )}
           {error && <p className="text-xs text-red-400">{error}</p>}
           <Field label="Or paste an image URL">
@@ -88,7 +88,7 @@ export default function CoverEditor({ coverUrl, coverFile, onChange }: CoverEdit
               value={coverUrl.startsWith("/api/") ? "" : coverUrl}
               placeholder={coverUrl.startsWith("/api/") ? "Using an uploaded image" : "https://…"}
               onChange={(e) => onChange({ coverUrl: e.target.value, coverFile: null })}
-              className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
+              className="input"
             />
           </Field>
         </div>

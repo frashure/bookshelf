@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     session_max_age_seconds: int = 60 * 60 * 24 * 30
     session_cookie_secure: bool = False
 
+    # Where cover images are kept. Must be a mounted volume: anything else is lost when the
+    # container is recreated, so storing covers stays off until this is set.
+    covers_dir: str = ""
+
     google_books_api_key: str | None = None
     cors_origins: list[str] = ["http://localhost:5173"]
 

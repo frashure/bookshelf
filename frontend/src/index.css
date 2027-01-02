@@ -1,19 +1,156 @@
 @import 'tailwindcss';
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
+/* Fraunces (SIL Open Font License, see assets/fonts/OFL.txt). Self-hosted so the app never
+   contacts a font CDN. The "ext" file only downloads when a page uses those characters. */
+@font-face {
+  font-family: 'Fraunces';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./assets/fonts/fraunces-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Fraunces';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./assets/fonts/fraunces-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
 
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
+@theme {
+  --font-display: 'Fraunces', ui-serif, Georgia, 'Times New Roman', serif;
+
+  --color-canvas: #100e0c;
+  --color-surface: #1a1714;
+  --color-raised: #27231f;
+  --color-line: #322d28;
+
+  --shadow-cover: 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 24px -8px rgb(0 0 0 / 0.7);
+}
+
 @layer base {
   *,
   ::after,
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: var(--color-line);
+  }
+
+  html {
+    color-scheme: dark;
+    background: var(--color-canvas);
+  }
+
+  body {
+    @apply bg-canvas text-stone-100 antialiased;
+  }
+
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-amber-500);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Shared building blocks. Plain classes rather than React components so the same look
+   applies to <button>, <Link>, <a>, <input> and <select>; utilities can still override. */
+@layer components {
+  .page-title {
+    @apply font-display text-3xl font-semibold tracking-tight text-stone-50;
+  }
+  .section-title {
+    @apply font-display text-xl font-semibold text-stone-100;
+  }
+  .eyebrow {
+    @apply text-xs font-medium tracking-wide text-stone-400;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors active:translate-y-px disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-amber-500 text-stone-950 hover:bg-amber-400;
+  }
+  .btn-secondary {
+    @apply bg-white/8 text-stone-100 hover:bg-white/14;
+  }
+  .btn-ghost {
+    @apply text-stone-400 hover:bg-white/8 hover:text-stone-100;
+  }
+  .btn-danger {
+    @apply bg-red-700 text-white hover:bg-red-600;
+  }
+
+  /* 16px text on phones: iOS zooms the page when focusing anything smaller. */
+  .input {
+    @apply w-full rounded-lg border border-line bg-black/25 px-3 py-2 text-base text-stone-100 transition-colors placeholder:text-stone-500 hover:border-stone-600 disabled:opacity-50 md:text-sm;
+  }
+  .input:focus {
+    @apply border-amber-500 outline-none;
+    box-shadow: 0 0 0 3px rgb(245 158 11 / 0.2);
+  }
+  select.input option {
+    @apply bg-surface;
+  }
+
+  .card {
+    @apply rounded-2xl border border-line bg-surface;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full bg-white/8 px-3 py-1 text-sm text-stone-200;
+  }
+  .chip-link {
+    @apply transition-colors hover:bg-white/14 hover:text-white;
+  }
+
+  .segmented {
+    @apply inline-flex gap-1 rounded-lg bg-surface p-1;
+  }
+  .segmented > button {
+    @apply inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-stone-400 transition-colors hover:text-stone-100;
+  }
+  .segmented > button[aria-pressed='true'] {
+    @apply bg-raised text-stone-50;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-white/6;
+  }
+
+  .page-enter {
+    animation: page-enter 0.25s ease-out;
+  }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
 }

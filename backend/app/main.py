@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -17,13 +18,18 @@ from app.routers import (
     wishlist,
     works,
 )
+from app.services.cover_fetch import localize_all, move_database_covers
 from app.startup import seed_users_and_backfill
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await seed_users_and_backfill()
+    await move_database_covers()
+    # In the background: it waits on other sites, and the app is usable meanwhile.
+    localizing = asyncio.create_task(localize_all())
     yield
+    localizing.cancel()
 
 
 app = FastAPI(title="Bookshelf", lifespan=lifespan)

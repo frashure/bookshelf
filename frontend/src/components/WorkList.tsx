@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import type { Work } from "../api/types";
 import { READING_STATUS_LABEL, READING_STATUS_SORT_ORDER } from "../lib/readingStatus";
+import Cover from "./Cover";
 
 type SortColumn = "title" | "author" | "status";
 type SortDirection = "asc" | "desc";
@@ -22,10 +23,10 @@ export default function WorkList({ works, isLoading, emptyMessage = "No books he
   const visibleWorks = works?.filter((work) => work.editions.length > 0) ?? [];
 
   if (isLoading) {
-    return <p className="text-sm text-stone-500">Loading…</p>;
+    return <div className="skeleton h-64" role="status" aria-label="Loading books" />;
   }
   if (!visibleWorks.length) {
-    return <p className="text-sm text-stone-500">{emptyMessage}</p>;
+    return <p className="text-sm text-stone-400">{emptyMessage}</p>;
   }
 
   function toggleSort(column: SortColumn) {
@@ -45,7 +46,7 @@ export default function WorkList({ works, isLoading, emptyMessage = "No books he
   return (
     <table className="w-full border-collapse text-sm">
       <thead>
-        <tr className="border-b border-stone-800 text-left text-xs uppercase tracking-wide text-stone-500">
+        <tr className="border-b border-line text-left text-xs text-stone-400">
           <SortHeader label="Title" column="title" active={sortColumn} direction={sortDirection} onClick={toggleSort} />
           <SortHeader label="Author" column="author" active={sortColumn} direction={sortDirection} onClick={toggleSort} />
           <SortHeader label="Status" column="status" active={sortColumn} direction={sortDirection} onClick={toggleSort} />
@@ -55,19 +56,20 @@ export default function WorkList({ works, isLoading, emptyMessage = "No books he
         {sorted.map((work) => {
           const primary = work.editions[0];
           return (
-            <tr key={work.id} className="border-b border-stone-800/50 hover:bg-stone-900">
+            <tr key={work.id} className="border-b border-line/60 transition-colors hover:bg-white/4">
               <td className="py-2 pr-4">
                 <Link
                   to={primary ? `/editions/${primary.id}` : "#"}
-                  className="text-stone-100 hover:text-amber-400"
+                  className="flex items-center gap-3 font-display text-base text-stone-100 hover:text-amber-400"
                 >
+                  <Cover url={primary?.cover_url} title={work.title} small className="w-9 rounded-sm" />
                   {work.title}
                 </Link>
               </td>
               <td className="py-2 pr-4 text-stone-400">
                 {work.authors.map((a) => a.name).join(", ") || "—"}
               </td>
-              <td className="py-2 text-stone-400">
+              <td className="py-2 whitespace-nowrap text-stone-400">
                 {work.reading_status ? READING_STATUS_LABEL[work.reading_status] : "—"}
               </td>
             </tr>

@@ -18,10 +18,10 @@ export default function Backup() {
 
   return (
     <div className="mx-auto max-w-xl space-y-8">
-      <h1 className="text-xl font-semibold">Import / Export</h1>
+      <h1 className="page-title">Import / Export</h1>
 
       <section className="space-y-3">
-        <h2 className="font-medium">Export your library</h2>
+        <h2 className="section-title">Export your library</h2>
         <p className="text-sm text-stone-400">
           Downloads one file with every book, author, genre and edition, including uploaded covers. Reading history and
           wishlists are personal to each account and aren&rsquo;t included.
@@ -29,14 +29,14 @@ export default function Backup() {
         <a
           href="/api/library/export"
           download
-          className="inline-block rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-500"
+          className="btn btn-primary"
         >
           Download export
         </a>
       </section>
 
-      <section className="space-y-3 border-t border-stone-800 pt-6">
-        <h2 className="font-medium">Import a library</h2>
+      <section className="space-y-3 border-t border-line pt-6">
+        <h2 className="section-title">Import a library</h2>
         <p className="text-sm text-stone-400">
           Choose a file exported from Bookshelf. Books are added if they&rsquo;re new and matched by ISBN otherwise, so
           nothing you already have is changed or deleted, and importing the same file twice is safe.
@@ -50,13 +50,13 @@ export default function Backup() {
               importLibrary.reset();
               setFile(e.target.files?.[0] ?? null);
             }}
-            className="text-sm text-stone-300 file:mr-3 file:rounded-md file:border-0 file:bg-stone-800 file:px-3 file:py-1.5 file:text-sm file:text-stone-200 hover:file:bg-stone-700"
+            className="text-sm text-stone-300 file:mr-3 file:rounded-md file:border-0 file:bg-raised file:px-3 file:py-1.5 file:text-sm file:text-stone-200 hover:file:bg-stone-700"
           />
           <button
             type="button"
             onClick={handleImport}
             disabled={!file || importLibrary.isPending}
-            className="rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-500 disabled:opacity-50"
+            className="btn btn-primary"
           >
             {importLibrary.isPending ? "Importing…" : "Import"}
           </button>
@@ -69,7 +69,7 @@ export default function Backup() {
         )}
 
         {summary && (
-          <div className="space-y-2 rounded-lg border border-stone-800 bg-stone-900 p-4 text-sm">
+          <div className="space-y-2 card p-4 text-sm">
             <p className="font-medium text-stone-200">Import finished</p>
             <ul className="space-y-0.5 text-stone-400">
               <li>{summary.works_added} new books added</li>

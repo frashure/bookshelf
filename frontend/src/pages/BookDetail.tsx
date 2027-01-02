@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { ApiError } from "../api/client";
-import { useDeleteEdition, useEdition, useUpdateEdition, useUpdateWork, useUploadCover } from "../api/hooks";
-import type { AuthorInput, BookCategory, EditionFormat } from "../api/types";
-import CoverEditor from "../components/CoverEditor";
+import { useDeleteEdition, useEdition } from "../api/hooks";
+import type { BookCategory, EditionDetail } from "../api/types";
+import BookEditForm from "../components/BookEditForm";
+import Cover from "../components/Cover";
 import EditionPicker from "../components/EditionPicker";
-import Field from "../components/Field";
-import GenreEditor from "../components/GenreEditor";
+import Icon from "../components/Icon";
 import ProgressUpdater from "../components/ProgressUpdater";
 import ReadingHistoryTimeline from "../components/ReadingHistoryTimeline";
-import { CATEGORY_OPTIONS } from "../lib/categoryOptions";
+import { formatDate, genreName, languageName } from "../lib/display";
 import { FORMAT_OPTIONS } from "../lib/formatOptions";
 
 const CATEGORY_LABEL: Record<BookCategory, string> = {
@@ -18,359 +18,194 @@ const CATEGORY_LABEL: Record<BookCategory, string> = {
   nonfiction: "Non-fiction",
 };
 
-interface EditFormState {
-  title: string;
-  subtitle: string;
-  description: string;
-  authors: AuthorInput[];
-  category: BookCategory | null;
-  publisher: string;
-  publishedDate: string;
-  pageCount: string;
-  format: EditionFormat;
-  coverUrl: string;
-  coverFile: File | null;
-  language: string;
-}
-
 export default function BookDetail() {
   const params = useParams<{ editionId: string }>();
-  const editionId = Number(params.editionId);
-  const navigate = useNavigate();
-  const { data: edition, isLoading } = useEdition(editionId);
-  const updateWork = useUpdateWork(edition?.work.id ?? -1);
-  const updateEdition = useUpdateEdition(editionId);
-  const uploadCover = useUploadCover();
-  const deleteEdition = useDeleteEdition();
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [editForm, setEditForm] = useState<EditFormState | null>(null);
+  const { data: edition, isError, error } = useEdition(Number(params.editionId));
+  const [editing, setEditing] = useState(false);
 
-  if (isLoading || !edition) {
-    return <p className="text-sm text-stone-500">Loading…</p>;
+  function showEditor(open: boolean) {
+    setEditing(open);
+    window.scrollTo(0, 0);
   }
 
+  if (isError && !edition) {
+    return (
+      <div className="space-y-3">
+        <h1 className="page-title">Book unavailable</h1>
+        <p className="text-stone-400">{error instanceof ApiError ? error.message : "Could not load this book."}</p>
+        <Link to="/" className="btn btn-secondary">
+          Back to library
+        </Link>
+      </div>
+    );
+  }
+  if (!edition) {
+    return <div className="skeleton h-96 rounded-3xl" role="status" aria-label="Loading book" />;
+  }
+  if (editing) {
+    return <BookEditForm edition={edition} onClose={() => showEditor(false)} />;
+  }
+  return <BookView edition={edition} onEdit={() => showEditor(true)} />;
+}
+
+function BookView({ edition, onEdit }: { edition: EditionDetail; onEdit: () => void }) {
+  const { work } = edition;
+  const author = work.authors.map((a) => a.name).join(", ") || "Unknown author";
   const activeLog =
     edition.reading_logs.find((log) => log.status === "want_to_read" || log.status === "reading") ?? null;
-  const historyLogs = edition.reading_logs.filter(
-    (log) => log.status === "finished" || log.status === "dnf",
-  );
+  const historyLogs = edition.reading_logs.filter((log) => log.status === "finished" || log.status === "dnf");
+  const bios = work.authors.filter((a) => a.bio);
 
-  function startEditing() {
-    setEditForm({
-      title: edition!.work.title,
-      subtitle: edition!.work.subtitle ?? "",
-      description: edition!.work.description ?? "",
-      authors: edition!.work.authors.map((a) => ({ name: a.name, bio: a.bio, birth_date: a.birth_date })),
-      category: edition!.work.category ?? null,
-      publisher: edition!.publisher ?? "",
-      publishedDate: edition!.published_date ?? "",
-      pageCount: edition!.page_count?.toString() ?? "",
-      format: edition!.format,
-      coverUrl: edition!.cover_url ?? "",
-      coverFile: null,
-      language: edition!.language ?? "",
-    });
-  }
-
-  async function saveEdits() {
-    if (!editForm) return;
-    await Promise.all([
-      updateWork.mutateAsync({
-        title: editForm.title,
-        subtitle: editForm.subtitle || undefined,
-        description: editForm.description || undefined,
-        authors: editForm.authors,
-        category: editForm.category ?? undefined,
-      }),
-      updateEdition.mutateAsync({
-        publisher: editForm.publisher || undefined,
-        published_date: editForm.publishedDate || undefined,
-        page_count: editForm.pageCount ? Number(editForm.pageCount) : undefined,
-        format: editForm.format,
-        // null (not undefined) so clearing the field actually removes the cover.
-        cover_url: editForm.coverUrl || null,
-        language: editForm.language || undefined,
-      }),
-    ]);
-    // Uploaded after the edition PATCH: the server sets cover_url itself on upload.
-    if (editForm.coverFile) {
-      await uploadCover.mutateAsync({ editionId, file: editForm.coverFile });
-    }
-    setEditForm(null);
-  }
-
-  const saving = updateWork.isPending || updateEdition.isPending || uploadCover.isPending;
-  const saveError = updateWork.error ?? updateEdition.error ?? uploadCover.error;
+  // Only what's known: blanks and the catch-all "other" format say nothing useful.
+  const details: [string, string | null | undefined][] = [
+    ["Pages", edition.page_count ? edition.page_count.toLocaleString() : null],
+    [
+      "Format",
+      edition.format === "other" ? null : FORMAT_OPTIONS.find((opt) => opt.value === edition.format)?.label,
+    ],
+    ["Published", edition.published_date && formatDate(edition.published_date)],
+    ["Publisher", edition.publisher],
+    ["Language", edition.language && languageName(edition.language)],
+    ["ISBN", edition.isbn13 ?? edition.isbn10],
+  ];
+  const knownDetails = details.filter(([, value]) => value);
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-6 sm:flex-row">
-        {!editForm && edition.cover_url && (
-          <img
-            src={edition.cover_url}
-            alt={edition.work.title}
-            className="h-64 w-44 self-start rounded-lg object-cover shadow-lg"
-          />
+    <div className="space-y-10">
+      <section className="relative isolate -mx-4 -mt-6 overflow-hidden px-4 pt-8 pb-8 md:mx-0 md:mt-0 md:rounded-3xl md:bg-surface md:p-10 md:ring-1 md:ring-line">
+        {edition.cover_url && (
+          <div aria-hidden="true" className="absolute inset-0 -z-10">
+            <img src={edition.cover_url} alt="" className="h-full w-full scale-125 object-cover opacity-45 blur-3xl" />
+            <div className="absolute inset-0 bg-linear-to-b from-canvas/40 to-canvas md:bg-linear-to-r md:from-canvas/30 md:to-canvas/85" />
+          </div>
         )}
-        <div className="flex-1 space-y-3">
-          {editForm ? (
-            <div className="space-y-3">
-              <Field label="Title">
-                <input
-                  value={editForm.title}
-                  onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
-                  className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
-                />
-              </Field>
-              <Field label="Subtitle">
-                <input
-                  value={editForm.subtitle}
-                  onChange={(e) => setEditForm({ ...editForm, subtitle: e.target.value })}
-                  className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
-                />
-              </Field>
-              <Field label="Authors">
-                <input
-                  value={editForm.authors.map((a) => a.name).join(", ")}
-                  onChange={(e) =>
-                    setEditForm({
-                      ...editForm,
-                      authors: e.target.value
-                        .split(",")
-                        .map((name) => ({ name: name.trim() }))
-                        .filter((a) => a.name),
-                    })
-                  }
-                  className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
-                />
-              </Field>
-              <Field label="Category">
-                <select
-                  value={editForm.category ?? ""}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, category: (e.target.value || null) as BookCategory | null })
-                  }
-                  className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
-                >
-                  {CATEGORY_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Description">
-                <textarea
-                  value={editForm.description}
-                  onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
-                  rows={3}
-                  className="w-full resize-none rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
-                />
-              </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Publisher">
-                  <input
-                    value={editForm.publisher}
-                    onChange={(e) => setEditForm({ ...editForm, publisher: e.target.value })}
-                    className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
-                  />
-                </Field>
-                <Field label="Published">
-                  <input
-                    value={editForm.publishedDate}
-                    onChange={(e) => setEditForm({ ...editForm, publishedDate: e.target.value })}
-                    className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
-                  />
-                </Field>
-                <Field label="Page count">
-                  <input
-                    type="number"
-                    value={editForm.pageCount}
-                    onChange={(e) => setEditForm({ ...editForm, pageCount: e.target.value })}
-                    className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
-                  />
-                </Field>
-                <Field label="Format">
-                  <select
-                    value={editForm.format}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, format: e.target.value as EditionFormat })
-                    }
-                    className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
-                  >
-                    {FORMAT_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <div className="col-span-2">
-                  <CoverEditor
-                    coverUrl={editForm.coverUrl}
-                    coverFile={editForm.coverFile}
-                    onChange={({ coverUrl, coverFile }) => setEditForm({ ...editForm, coverUrl, coverFile })}
-                  />
-                </div>
-                <Field label="Language">
-                  <input
-                    value={editForm.language}
-                    onChange={(e) => setEditForm({ ...editForm, language: e.target.value })}
-                    className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
-                  />
-                </Field>
-              </div>
 
-              {saveError && (
-                <p className="text-sm text-red-400">
-                  {saveError instanceof ApiError ? saveError.message : "Could not save"}
-                </p>
-              )}
+        <button type="button" onClick={onEdit} className="btn btn-ghost absolute top-3 right-3 px-3 text-stone-300">
+          <Icon name="edit" className="h-4 w-4" />
+          Edit
+        </button>
 
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={saveEdits}
-                  disabled={saving}
-                  className="rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-500 disabled:opacity-50"
-                >
-                  {saving ? "Saving…" : "Save"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditForm(null)}
-                  className="rounded-md bg-stone-800 px-4 py-2 text-sm text-stone-200 hover:bg-stone-700"
-                >
-                  Cancel
-                </button>
-              </div>
+        <div className="flex flex-col items-center gap-8 md:flex-row md:items-start md:gap-10">
+          <Cover url={edition.cover_url} title={work.title} author={author} className="w-44 rounded-lg md:w-60" />
+
+          <div className="w-full min-w-0 flex-1 space-y-6 md:pt-4">
+            <div className="text-center md:pr-20 md:text-left">
+              {work.category && <p className="text-sm text-amber-400">{CATEGORY_LABEL[work.category]}</p>}
+              <h1 className="mt-1 font-display text-3xl leading-tight font-semibold tracking-tight text-balance text-stone-50 md:text-5xl">
+                {work.title}
+              </h1>
+              {work.subtitle && <p className="mt-2 text-lg text-balance text-stone-300">{work.subtitle}</p>}
+              <p className="mt-3 text-stone-300">by {author}</p>
             </div>
-          ) : (
-            <>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h1 className="text-2xl font-semibold text-stone-100">{edition.work.title}</h1>
-                  {edition.work.subtitle && <p className="text-stone-400">{edition.work.subtitle}</p>}
-                  <p className="mt-1 text-sm text-stone-400">
-                    {edition.work.authors.map((a) => a.name).join(", ") || "Unknown author"}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={startEditing}
-                  className="shrink-0 text-sm text-stone-500 hover:text-stone-300"
-                >
-                  Edit details
-                </button>
-              </div>
 
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm text-stone-400 sm:grid-cols-3">
-                <DetailRow
-                  label="Category"
-                  value={edition.work.category ? CATEGORY_LABEL[edition.work.category] : "—"}
-                />
-                <DetailRow label="Format" value={edition.format.replace(/_/g, " ")} />
-                <DetailRow label="Publisher" value={edition.publisher ?? "—"} />
-                <DetailRow label="Published" value={edition.published_date ?? "—"} />
-                <DetailRow label="Pages" value={edition.page_count?.toString() ?? "—"} />
-                <DetailRow label="ISBN-13" value={edition.isbn13 ?? "—"} />
-                <DetailRow label="Language" value={edition.language ?? "—"} />
-              </dl>
+            {work.genres.length > 0 && (
+              <ul className="flex flex-wrap justify-center gap-2 md:justify-start" aria-label="Genres">
+                {work.genres.map((genre) => (
+                  <li key={genre.id}>
+                    <Link to={`/genres/${genre.id}`} title={genre.label} className="chip chip-link">
+                      {genreName(genre)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
 
-              <div>
-                <span className="text-xs font-medium uppercase tracking-wide text-stone-500">Genres</span>
-                <GenreEditor
-                  value={edition.work.genres.map((g) => g.label)}
-                  onChange={(genre_names) => updateWork.mutate({ genre_names })}
-                />
-              </div>
+            <div className={activeLog?.status === "reading" ? "" : "flex justify-center md:justify-start"}>
+              <ProgressUpdater
+                editionId={edition.id}
+                pageCount={edition.page_count}
+                activeLog={activeLog}
+                hasFinished={historyLogs.some((log) => log.status === "finished")}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
 
-              {edition.work.description && (
-                <p className="text-sm leading-relaxed text-stone-300">{edition.work.description}</p>
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="space-y-10">
+          {(work.description || bios.length > 0) && (
+            <section className="space-y-4">
+              <h2 className="section-title">About</h2>
+              {work.description && (
+                <p className="max-w-prose leading-relaxed whitespace-pre-line text-stone-300">{work.description}</p>
               )}
+              {bios.map((a) => (
+                <p key={a.id} className="max-w-prose text-sm leading-relaxed text-stone-400">
+                  <span className="font-medium text-stone-200">{a.name}: </span>
+                  {a.bio}
+                </p>
+              ))}
+            </section>
+          )}
 
-              {edition.work.authors.some((a) => a.bio) && (
-                <div className="space-y-2">
-                  {edition.work.authors
-                    .filter((a) => a.bio)
-                    .map((author) => (
-                      <p key={author.id} className="text-xs text-stone-500">
-                        <span className="font-medium text-stone-400">{author.name}: </span>
-                        {author.bio}
-                      </p>
-                    ))}
-                </div>
-              )}
-            </>
+          <section className="space-y-4">
+            <h2 className="section-title">Reading history</h2>
+            <ReadingHistoryTimeline editionId={edition.id} logs={historyLogs} />
+          </section>
+
+          {edition.sibling_editions.length > 0 && (
+            <section className="space-y-4">
+              <h2 className="section-title">Other editions you own</h2>
+              <EditionPicker editions={edition.sibling_editions} />
+            </section>
           )}
         </div>
+
+        <aside className="space-y-6">
+          {knownDetails.length > 0 && (
+            <section className="card p-5">
+              <h2 className="section-title">Details</h2>
+              <dl className="mt-3 divide-y divide-line text-sm">
+                {knownDetails.map(([label, value]) => (
+                  <div key={label} className="flex justify-between gap-4 py-2.5">
+                    <dt className="text-stone-400">{label}</dt>
+                    <dd className="min-w-0 text-right break-words text-stone-100">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+          <DeleteBook editionId={edition.id} />
+        </aside>
       </div>
-
-      <section>
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-400">Progress</h2>
-        <ProgressUpdater editionId={editionId} pageCount={edition.page_count} activeLog={activeLog} />
-      </section>
-
-      <section>
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-400">
-          Reading history
-        </h2>
-        <ReadingHistoryTimeline editionId={editionId} logs={historyLogs} />
-      </section>
-
-      {edition.sibling_editions.length > 0 && (
-        <section>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-400">
-            Other editions you own
-          </h2>
-          <EditionPicker editions={edition.sibling_editions} />
-        </section>
-      )}
-
-      <section className="border-t border-stone-800 pt-6">
-        {deleteEdition.isError && (
-          <p className="mb-2 text-sm text-red-400">
-            {deleteEdition.error instanceof ApiError ? deleteEdition.error.message : "Could not delete"}
-          </p>
-        )}
-        {confirmingDelete ? (
-          <div className="flex items-center gap-3 text-sm">
-            <span className="text-stone-400">Delete this book from your library?</span>
-            <button
-              type="button"
-              onClick={() => deleteEdition.mutate(editionId, { onSuccess: () => navigate("/") })}
-              disabled={deleteEdition.isPending}
-              className="rounded-md bg-red-700 px-3 py-1.5 font-medium text-stone-100 hover:bg-red-600 disabled:opacity-50"
-            >
-              {deleteEdition.isPending ? "Deleting…" : "Confirm delete"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmingDelete(false)}
-              className="rounded-md bg-stone-800 px-3 py-1.5 text-stone-300 hover:bg-stone-700"
-            >
-              Cancel
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setConfirmingDelete(true)}
-            className="text-sm text-stone-500 hover:text-red-400"
-          >
-            Delete this book
-          </button>
-        )}
-      </section>
     </div>
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function DeleteBook({ editionId }: { editionId: number }) {
+  const navigate = useNavigate();
+  const deleteEdition = useDeleteEdition();
+  const [confirming, setConfirming] = useState(false);
+
+  if (!confirming) {
+    return (
+      <button type="button" onClick={() => setConfirming(true)} className="btn btn-ghost hover:text-red-400">
+        Delete this book
+      </button>
+    );
+  }
   return (
-    <div>
-      <dt className="text-xs uppercase tracking-wide text-stone-600">{label}</dt>
-      <dd className="text-stone-300">{value}</dd>
+    <div className="card space-y-3 p-5 text-sm">
+      <p className="text-stone-200">Delete this book and its reading history? This can’t be undone.</p>
+      {deleteEdition.isError && (
+        <p className="text-red-400">
+          {deleteEdition.error instanceof ApiError ? deleteEdition.error.message : "Could not delete"}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => deleteEdition.mutate(editionId, { onSuccess: () => navigate("/") })}
+          disabled={deleteEdition.isPending}
+          className="btn btn-danger"
+        >
+          {deleteEdition.isPending ? "Deleting…" : "Delete"}
+        </button>
+        <button type="button" onClick={() => setConfirming(false)} className="btn btn-secondary">
+          Keep it
+        </button>
+      </div>
     </div>
   );
 }

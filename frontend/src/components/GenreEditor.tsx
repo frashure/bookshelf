@@ -34,13 +34,13 @@ export default function GenreEditor({ value, onChange }: GenreEditorProps) {
         {value.map((genre) => (
           <span
             key={genre}
-            className="flex items-center gap-1 rounded-full bg-stone-800 px-3 py-1 text-sm text-stone-200"
+            className="chip"
           >
             {genre}
             <button
               type="button"
               onClick={() => removeGenre(genre)}
-              className="text-stone-500 hover:text-stone-300"
+              className="text-stone-400 hover:text-stone-300"
               aria-label={`Remove ${genre}`}
             >
               ×
@@ -59,16 +59,26 @@ export default function GenreEditor({ value, onChange }: GenreEditorProps) {
             }
           }}
           placeholder="Add a genre…"
-          className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm outline-hidden focus:border-amber-500"
+          aria-label="Add a genre"
+          className="input pr-16"
         />
+        {input.trim() && (
+          <button
+            type="button"
+            onClick={() => addGenre(input)}
+            className="btn btn-secondary absolute top-1/2 right-1.5 -translate-y-1/2 px-3 py-1 active:-translate-y-1/2"
+          >
+            Add
+          </button>
+        )}
         {suggestions.length > 0 && (
-          <ul className="absolute z-10 mt-1 w-full rounded-md border border-stone-700 bg-stone-900 shadow-lg">
+          <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-line bg-raised shadow-2xl">
             {suggestions.map((name) => (
               <li key={name}>
                 <button
                   type="button"
                   onClick={() => addGenre(name)}
-                  className="block w-full px-3 py-1.5 text-left text-sm hover:bg-stone-800"
+                  className="block w-full px-3 py-1.5 text-left text-sm hover:bg-white/8"
                 >
                   {name}
                 </button>

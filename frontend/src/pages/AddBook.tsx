@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { useCreateEdition, useCreateWishlistItem, useLookup, useUploadCover, useWishlistItem } from "../api/hooks";
 import type { AuthorInput, BookCategory, EditionFormat } from "../api/types";
+import AuthorsInput from "../components/AuthorsInput";
 import BarcodeScanner from "../components/BarcodeScanner";
 import CoverEditor from "../components/CoverEditor";
 import Field from "../components/Field";
@@ -186,10 +187,10 @@ export default function AddBook() {
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
-      <h1 className="text-xl font-semibold">{isConverting ? "Add to your library" : "Add a book"}</h1>
+      <h1 className="page-title">{isConverting ? "Add to your library" : "Add a book"}</h1>
 
       {!isConverting && !form && !existingEdition && (
-        <div className="flex gap-2">
+        <div className="segmented">
           <TabButton active={tab === "scan"} onClick={() => setTab("scan")}>
             Scan
           </TabButton>
@@ -207,18 +208,18 @@ export default function AddBook() {
             value={manualIsbn}
             onChange={(e) => setManualIsbn(e.target.value)}
             placeholder="ISBN-10 or ISBN-13"
-            className="flex-1 rounded-md border border-stone-700 bg-stone-900 px-3 py-2 text-sm outline-hidden focus:border-amber-500"
+            className="input flex-1"
           />
           <button
             type="submit"
-            className="rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-500"
+            className="btn btn-primary"
           >
             Look up
           </button>
         </form>
       )}
 
-      {isLoadingSource && <p className="text-sm text-stone-500">Looking up metadata…</p>}
+      {isLoadingSource && <p className="text-sm text-stone-400">Looking up metadata…</p>}
       {isSourceError && (
         <p className="text-sm text-red-400">
           {sourceError instanceof ApiError ? sourceError.message : "Lookup failed"}
@@ -237,14 +238,14 @@ export default function AddBook() {
             <div className="flex gap-2">
               <Link
                 to={`/editions/${existingEdition.edition_id}`}
-                className="rounded-md bg-amber-600 px-3 py-1.5 font-medium text-stone-950 hover:bg-amber-500"
+                className="btn btn-primary"
               >
                 View book
               </Link>
               <button
                 type="button"
                 onClick={resetForm}
-                className="rounded-md bg-stone-800 px-3 py-1.5 text-stone-200 hover:bg-stone-700"
+                className="btn btn-secondary"
               >
                 Scan another
               </button>
@@ -270,7 +271,7 @@ export default function AddBook() {
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
                   disabled={linkDecision === "link"}
-                  className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm disabled:opacity-50"
+                  className="input"
                 />
               </Field>
               <Field label="Subtitle">
@@ -278,23 +279,14 @@ export default function AddBook() {
                   value={form.subtitle}
                   onChange={(e) => setForm({ ...form, subtitle: e.target.value })}
                   disabled={linkDecision === "link"}
-                  className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm disabled:opacity-50"
+                  className="input"
                 />
               </Field>
               <Field label="Authors">
-                <input
-                  value={form.authors.map((a) => a.name).join(", ")}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      authors: e.target.value
-                        .split(",")
-                        .map((name) => ({ name: name.trim() }))
-                        .filter((a) => a.name),
-                    })
-                  }
+                <AuthorsInput
+                  value={form.authors}
+                  onChange={(authors) => setForm({ ...form, authors })}
                   disabled={linkDecision === "link"}
-                  className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm disabled:opacity-50"
                 />
               </Field>
             </div>
@@ -306,7 +298,7 @@ export default function AddBook() {
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               disabled={linkDecision === "link"}
               rows={3}
-              className="w-full resize-none rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm disabled:opacity-50"
+              className="input resize-none"
             />
           </Field>
 
@@ -315,14 +307,14 @@ export default function AddBook() {
               <input
                 value={form.publisher}
                 onChange={(e) => setForm({ ...form, publisher: e.target.value })}
-                className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
+                className="input"
               />
             </Field>
             <Field label="Published">
               <input
                 value={form.publishedDate}
                 onChange={(e) => setForm({ ...form, publishedDate: e.target.value })}
-                className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
+                className="input"
               />
             </Field>
             <Field label="Page count">
@@ -330,14 +322,14 @@ export default function AddBook() {
                 type="number"
                 value={form.pageCount}
                 onChange={(e) => setForm({ ...form, pageCount: e.target.value })}
-                className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
+                className="input"
               />
             </Field>
             <Field label="Format">
               <select
                 value={form.format}
                 onChange={(e) => setForm({ ...form, format: e.target.value as EditionFormat })}
-                className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm"
+                className="input"
               >
                 {FORMAT_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -353,7 +345,7 @@ export default function AddBook() {
                   setForm({ ...form, category: (e.target.value || null) as BookCategory | null })
                 }
                 disabled={linkDecision === "link"}
-                className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-1.5 text-sm disabled:opacity-50"
+                className="input"
               >
                 {CATEGORY_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -370,7 +362,7 @@ export default function AddBook() {
             onChange={({ coverUrl, coverFile }) => setForm({ ...form, coverUrl, coverFile })}
           />
 
-          <Field label="Genres">
+          <Field label="Genres" group>
             <GenreEditor
               value={form.genreNames}
               onChange={(genreNames) => setForm({ ...form, genreNames })}
@@ -397,7 +389,7 @@ export default function AddBook() {
               type="button"
               onClick={handleSaveToLibrary}
               disabled={createEdition.isPending || awaitingLinkDecision}
-              className="rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-stone-950 hover:bg-amber-500 disabled:opacity-50"
+              className="btn btn-primary"
             >
               {createEdition.isPending ? "Saving…" : "Save to library"}
             </button>
@@ -406,7 +398,7 @@ export default function AddBook() {
                 type="button"
                 onClick={handleAddToWishlist}
                 disabled={createWishlistItem.isPending || awaitingLinkDecision}
-                className="rounded-md bg-stone-700 px-4 py-2 text-sm font-medium text-stone-100 hover:bg-stone-600 disabled:opacity-50"
+                className="btn btn-secondary"
               >
                 {createWishlistItem.isPending ? "Saving…" : "Add to wishlist"}
               </button>
@@ -414,7 +406,7 @@ export default function AddBook() {
             <button
               type="button"
               onClick={resetForm}
-              className="rounded-md bg-stone-800 px-4 py-2 text-sm text-stone-200 hover:bg-stone-700"
+              className="btn btn-secondary"
             >
               Cancel
             </button>
@@ -438,9 +430,7 @@ function TabButton({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-        active ? "bg-amber-600 text-stone-950" : "bg-stone-800 text-stone-300 hover:bg-stone-700"
-      }`}
+      aria-pressed={active}
     >
       {children}
     </button>
